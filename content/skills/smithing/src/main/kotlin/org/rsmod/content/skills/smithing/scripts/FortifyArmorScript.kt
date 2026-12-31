@@ -62,7 +62,7 @@ constructor(
             onIfOverlayButtonT(components.inv_items, component) { useOnWorn(wearpos) }
         }
         onIfOpen(interfaces.wornitems) { player.openWornTab() }
-        onWearposChange { player.showFortifications(wearpos) }
+        onWearposChange { player.changeWorn(wearpos) }
         onEvent<PlayerAttackedEvent> { player.rollShatter() }
     }
 
@@ -77,30 +77,56 @@ constructor(
             // options (e.g., `Remove`) have to be sent again.
             val options = wornOptions.filter { componentTypes[component].hasEvent(it) }
             ifSetEvents(component, -1..-1, *options.toTypedArray(), IfEvent.Target)
-            if (FortifiedArmor.fortifications(worn[wearpos.slot], wearpos).isNotEmpty()) {
-                showFortifications(wearpos)
-            }
         }
+        FortifiedArmor.fortifiedWearpos(worn).forEach { showFortifications(it) }
     }
 
-    /** Shows the defence that the plates add up to, in another colour if any is enchanted. */
-    private fun Player.showFortifications(wearpos: Wearpos) {
-        val component = wornComponents[wearpos] ?: return
+    private fun Player.changeWorn(wearpos: Wearpos) {
         if (!FortifiedArmor.isArmor(wearpos)) {
             return
         }
+        refreshFortifications(wearpos)
+        val fortified = FortifiedArmor.fortifiedWearpos(worn)
+        val ignored = fortified - FortifiedArmor.activeWearpos(worn).toSet()
+        // Only when fortified armor was put on, and not when something was taken off.
+        if (wearpos in fortified && ignored.isNotEmpty()) {
+            val names = ignored.mapNotNull { worn[it.slot] }.joinToString { objTypes[it].name }
+            mes(
+                "Only ${FortifiedArmor.MAX_PIECES} fortified pieces of armor count at a time. " +
+                    "The plates on these do nothing now: $names."
+            )
+        }
+    }
+
+    /** Shows the other pieces again as well, because which ones count can change. */
+    private fun Player.refreshFortifications(changed: Wearpos) {
+        val others = FortifiedArmor.fortifiedWearpos(worn) - changed
+        others.forEach { showFortifications(it) }
+        showFortifications(changed)
+    }
+
+    /**
+     * Shows the defence that the plates add up to, in another colour if any is enchanted or if the
+     * plates do not count at the moment.
+     */
+    private fun Player.showFortifications(wearpos: Wearpos) {
+        val component = wornComponents[wearpos] ?: return
         val fortifications = FortifiedArmor.fortifications(worn[wearpos.slot], wearpos)
-        val defence = fortifications.sumOf(Fortification::defence)
-        val text = if (defence > 0) "+$defence" else ""
-        val enchanted = fortifications.any(Fortification::isEnchanted)
-        val colour = if (enchanted) ENCHANTED_COLOUR else NORMAL_COLOUR
+        val fortified = fortifications.isNotEmpty()
+        val text = if (fortified) "+${FortifiedArmor.defenceText(fortifications)}" else ""
+        val colour =
+            when {
+                fortified && wearpos !in FortifiedArmor.activeWearpos(worn) -> IGNORED_COLOUR
+                fortifications.any(Fortification::isEnchanted) -> ENCHANTED_COLOUR
+                else -> NORMAL_COLOUR
+            }
         runClientScript(PlateClientScripts.WORN_TEXT, component.packed, colour, text)
     }
 
     private fun Player.rollShatter() {
         val shattered = ArmorFortifying.rollShatter(worn, random) ?: return
         worn[shattered.wearpos.slot] = shattered.armor
-        showFortifications(shattered.wearpos)
+        refreshFortifications(shattered.wearpos)
         spotanim(smithing_spotanims.shatter, height = SHATTER_HEIGHT)
         soundSynth(smithing_synths.shatter)
         val armorName = objTypes[shattered.armor].name
@@ -139,7 +165,9 @@ constructor(
         val armorType = objTypes[armor]
         val armorName = armorType.name
         val max = FortifiedArmor.MAX_FORTIFICATIONS
-        when (val result = ArmorFortifying.fortify(armor, armorType, wearpos, fortification)) {
+        when (
+            val result = ArmorFortifying.fortify(worn, armor, armorType, wearpos, fortification)
+        ) {
             is ArmorFortifying.Result.NotArmor -> mes("You can only fortify armor.")
 
             is ArmorFortifying.Result.Defender -> mes("You can't fortify a defender.")
@@ -147,13 +175,19 @@ constructor(
             is ArmorFortifying.Result.Full ->
                 mes("Your $armorName already has $max plates on it. It can't hold any more.")
 
+            is ArmorFortifying.Result.TooManyPieces ->
+                mes(
+                    "You can only have ${FortifiedArmor.MAX_PIECES} fortified pieces of armor on " +
+                        "at a time."
+                )
+
             is ArmorFortifying.Result.Fortified -> {
                 val plate = invDel(inv, selectedObj, count = 1, slot = selectedSlot)
                 if (plate.failure) {
                     return
                 }
                 worn[wearpos.slot] = result.armor
-                player.showFortifications(wearpos)
+                player.refreshFortifications(wearpos)
                 val count = "${result.fortifications.size} of $max"
                 val total = FortifiedArmor.describe(result.fortifications)
                 mes("You fortify your $armorName. It now has $count plates: $total.")
@@ -164,6 +198,7 @@ constructor(
     private companion object {
         const val NORMAL_COLOUR = 0x00ff00
         const val ENCHANTED_COLOUR = 0x00ffff
+        const val IGNORED_COLOUR = 0x9f9f9f
 
         /** Roughly the height of the player's chest. */
         const val SHATTER_HEIGHT = 96

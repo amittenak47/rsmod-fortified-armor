@@ -22,14 +22,22 @@ How fortified plates work
   light blue if any plate is enchanted. It works on the head, body, legs,
   shield, hands and feet slots, for any item worn there except defenders.
 
-  Metal        Defence   Enchanted adds                     Gem
-  Iron         +1        +5 melee accuracy                  sapphire
-  Steel        +2        +10 melee accuracy                 emerald
-  Mithril      +3        +5 melee accuracy, +5 strength     ruby
-  Adamantite   +4        +5 melee strength                  diamond
-  Runite       +5        +10 melee strength                 dragonstone
+  You can have 3 fortified pieces on at a time. A plate for a fourth piece is
+  refused. If you put on a fourth piece that already has plates, only 3 of
+  them count: first the body, then legs, shield, helmet, gloves and boots.
+  The number on a piece that does not count is grey.
 
-  Each time an npc or player attacks you there is a 12.5% chance that a
+  Metal        Defence   Enchanted adds                     Gem
+  Iron         +0.5      +2 melee accuracy                  sapphire
+  Steel        +1        +4 melee accuracy                  emerald
+  Mithril      +1.5      +2 melee accuracy, +2 strength     ruby
+  Adamantite   +2        +2 melee strength                  diamond
+  Runite       +2.5      +4 melee strength                  dragonstone
+
+  Halves are added up over everything you wear, and only the total is
+  rounded up.
+
+  Each time an npc or player attacks you there is a 22.5% chance that a
   plate shatters. One fortified piece loses the last plate you put on it.
   The armor itself stays as it is.
 
@@ -37,7 +45,8 @@ Where to change things (Ctrl+P in VS Code finds the files)
 
   ShardRecipe.kt          Amounts, speed, extra runes, shatter chance
   Fortification.kt        What each plate adds
-  FortifiedArmor.kt       Plates per piece, armor slots, defenders
+  FortifiedArmor.kt       Plates per piece, number of pieces, armor
+                          slots, defenders
   ShardMetal.kt           The metals, and the gem of each
   StudGem.kt              The gems, their spells and animations
   ShardObjs.kt            Item names and descriptions

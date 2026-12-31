@@ -32,9 +32,9 @@ class PlateOnWornArmorTest {
         assertEquals(listOf(Fortification.Runite), game.plates(Wearpos.Torso))
         assertNull(game.player.inv[0])
         assertEquals(TestGame.PLATEBODY, game.player.worn[Wearpos.Torso.slot]?.id)
-        assertEquals("+5" to GREEN, game.shownNumbers().last())
+        assertEquals("+2.5" to GREEN, game.shownNumbers().last())
         assertEquals(
-            "You fortify your rune_platebody. It now has 1 of 3 plates: +5 defence.",
+            "You fortify your rune_platebody. It now has 1 of 3 plates: +2.5 defence.",
             game.messages().last(),
         )
     }
@@ -60,20 +60,70 @@ class PlateOnWornArmorTest {
             )
         assertEquals(expected, game.plates(Wearpos.Torso))
         assertEquals(listOf(null, null, null, plates[3].id), (0..3).map { game.player.inv[it]?.id })
-        assertEquals(listOf("+5" to GREEN, "+7" to CYAN, "+10" to CYAN), game.shownNumbers())
+        assertEquals(listOf("+2.5" to GREEN, "+3.5" to CYAN, "+5" to CYAN), game.shownNumbers())
         assertEquals(
             "Your rune_platebody already has 3 plates on it. It can't hold any more.",
             game.messages().last(),
         )
 
         val bonuses = game.get(WornBonuses::class.java).calculate(game.player)
-        assertEquals(10, bonuses.defStab)
-        assertEquals(10, bonuses.defMagic)
-        assertEquals(15, bonuses.offStab)
-        assertEquals(15, bonuses.offSlash)
-        assertEquals(15, bonuses.offCrush)
-        assertEquals(5, bonuses.meleeStr)
+        assertEquals(5, bonuses.defStab)
+        assertEquals(5, bonuses.defMagic)
+        assertEquals(6, bonuses.offStab)
+        assertEquals(6, bonuses.offSlash)
+        assertEquals(6, bonuses.offCrush)
+        assertEquals(2, bonuses.meleeStr)
         assertEquals(0, bonuses.offRange)
+    }
+
+    @Test
+    fun `a fourth piece is refused and the plate is kept`() {
+        val plate = ShardMetal.Runite.enchantedPlate
+        val game = game(Wearpos.Torso to TestGame.PLATEBODY, plate)
+        val fortified = listOf(Wearpos.Legs, Wearpos.Hat, Wearpos.Feet)
+        fortified.forEach { game.wearFortified(it) }
+
+        game.useOnWorn(slot = 0, Wearpos.Torso)
+        assertEquals(plate.id, game.player.inv[0]?.id)
+        assertEquals(emptyList<Fortification>(), game.plates(Wearpos.Torso))
+        assertEquals(
+            "You can only have 3 fortified pieces of armor on at a time.",
+            game.messages().last(),
+        )
+
+        game.useOnWorn(slot = 0, Wearpos.Feet)
+        assertNull(game.player.inv[0])
+        assertEquals(2, game.plates(Wearpos.Feet).size)
+    }
+
+    @Test
+    fun `swapping in a fourth fortified piece does not add its bonuses to the others`() {
+        val game = game(Wearpos.Torso to null)
+        val player = game.player
+        val others = listOf(Wearpos.Legs, Wearpos.Hat, Wearpos.Feet)
+        others.forEach { game.wearFortified(it) }
+        player.inv[0] = fortified()
+        fun strength() = game.get(WornBonuses::class.java).calculate(player).meleeStr
+        assertEquals(12, strength())
+
+        game.get(HeldEquipOp::class.java).equip(player, invSlot = 0, player.inv)
+        assertEquals(1, game.plates(Wearpos.Torso).size)
+        assertEquals(12, strength())
+        // The legs, helmet and boots, and then the body that was put on. The boots stop counting.
+        val numbers = listOf("+2.5" to CYAN, "+2.5" to CYAN, "+2.5" to GREY, "+2.5" to CYAN)
+        assertEquals(numbers, game.shownNumbers())
+        assertEquals(
+            "Only 3 fortified pieces of armor count at a time. " +
+                "The plates on these do nothing now: rune_platebody.",
+            game.messages().last(),
+        )
+
+        game.client.sent.clear()
+        val torso = Wearpos.Torso.slot
+        game.get(WornUnequipOp::class.java).unequip(player, torso, player.worn, player.inv)
+        assertEquals(12, strength())
+        assertEquals(List(3) { "+2.5" to CYAN } + ("" to GREEN), game.shownNumbers())
+        assertEquals(emptyList<String>(), game.messages())
     }
 
     @Test
@@ -109,8 +159,8 @@ class PlateOnWornArmorTest {
         game.get(HeldEquipOp::class.java).equip(player, invSlot = 0, player.inv)
         assertNull(player.inv[0])
         assertEquals(listOf(Fortification.EnchantedRunite), game.plates(Wearpos.Torso))
-        assertEquals("+5" to CYAN, game.shownNumbers().last())
-        assertEquals(10, game.get(WornBonuses::class.java).calculate(player).meleeStr)
+        assertEquals("+2.5" to CYAN, game.shownNumbers().last())
+        assertEquals(4, game.get(WornBonuses::class.java).calculate(player).meleeStr)
     }
 
     @Test
@@ -120,14 +170,14 @@ class PlateOnWornArmorTest {
         game.useOnWorn(slot = 0, Wearpos.Torso)
         game.useOnWorn(slot = 1, Wearpos.Torso)
 
-        game.random.next = { 1 }
+        game.random.nextDouble = { 0.225 }
         game.attack()
         assertEquals(2, game.plates(Wearpos.Torso).size)
 
-        game.random.next = { 0 }
+        game.random.nextDouble = { 0.2249 }
         game.attack()
         assertEquals(listOf(Fortification.Iron), game.plates(Wearpos.Torso))
-        assertEquals("+1" to GREEN, game.shownNumbers().last())
+        assertEquals("+0.5" to GREEN, game.shownNumbers().last())
         assertEquals(
             "A plate on your rune_platebody shatters! It has 1 of 3 plates left.",
             game.messages().last(),
@@ -165,6 +215,16 @@ class PlateOnWornArmorTest {
         return game
     }
 
+    private fun fortified(): InvObj =
+        FortifiedArmor.withFortifications(
+            InvObj(TestGame.PLATEBODY, 1),
+            listOf(Fortification.EnchantedRunite),
+        )
+
+    private fun TestGame.wearFortified(wearpos: Wearpos) {
+        player.worn[wearpos.slot] = fortified()
+    }
+
     /** Lets the server's own hit code deal with an attack of an npc, also if it is blocked. */
     private fun TestGame.attack(damage: Int = 3) {
         takeHit(Hitmark.fromNpcSource(self = 1, source = 1, null, damage, delay = 0, slotId = 1))
@@ -181,5 +241,6 @@ class PlateOnWornArmorTest {
     private companion object {
         private const val GREEN = 0x00ff00
         private const val CYAN = 0x00ffff
+        private const val GREY = 0x9f9f9f
     }
 }

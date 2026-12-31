@@ -35,7 +35,8 @@ class FortifiedArmorTest {
                 Wearpos.Feet to fortified(Iron, Mithril),
                 Wearpos.Front to InvObj(OBJ, 1),
             )
-        assertEquals(List(5) { 19 }, bonuses.defences())
+        // The shield adds 7.5 and the boots add 2.
+        assertEquals(List(5) { 10 }, bonuses.defences())
         assertEquals(List(9) { 0 }, bonuses.offences())
     }
 
@@ -43,11 +44,11 @@ class FortifiedArmorTest {
     fun `enchanted plates add melee accuracy and strength on top of their defence`() {
         val expected =
             mapOf(
-                EnchantedIron to Triple(1, 5, 0),
-                EnchantedSteel to Triple(2, 10, 0),
-                EnchantedMithril to Triple(3, 5, 5),
-                EnchantedAdamantite to Triple(4, 0, 5),
-                EnchantedRunite to Triple(5, 0, 10),
+                EnchantedIron to Triple(1, 2, 0),
+                EnchantedSteel to Triple(1, 4, 0),
+                EnchantedMithril to Triple(2, 2, 2),
+                EnchantedAdamantite to Triple(2, 0, 2),
+                EnchantedRunite to Triple(3, 0, 4),
             )
         for ((plate, amounts) in expected) {
             val (defence, accuracy, strength) = amounts
@@ -59,11 +60,36 @@ class FortifiedArmorTest {
     }
 
     @Test
+    fun `halves are added up over all pieces before they are rounded up`() {
+        val iron = fortified(Iron)
+        assertEquals(1, calculate(Wearpos.Torso to iron).defStab)
+        assertEquals(1, calculate(Wearpos.Torso to iron, Wearpos.Legs to iron).defStab)
+        val three = calculate(Wearpos.Torso to iron, Wearpos.Legs to iron, Wearpos.Hat to iron)
+        assertEquals(2, three.defStab)
+    }
+
+    @Test
     fun `three of the same enchanted plate count three times`() {
         val plates = fortified(EnchantedRunite, EnchantedRunite, EnchantedRunite)
         val bonuses = calculate(Wearpos.Legs to plates)
-        assertEquals(30, bonuses.meleeStr)
-        assertEquals(15, bonuses.defStab)
+        assertEquals(12, bonuses.meleeStr)
+        assertEquals(8, bonuses.defStab)
+    }
+
+    @Test
+    fun `only three pieces count, starting with the body, legs and shield`() {
+        val full = fortified(EnchantedRunite, EnchantedRunite, EnchantedRunite)
+        val all = FortifiedArmor.armorWearpos.map { it to full }.toTypedArray()
+        val bonuses = calculate(*all)
+        assertEquals(6, all.size)
+        assertEquals(36, bonuses.meleeStr)
+        assertEquals(List(5) { 23 }, bonuses.defences())
+
+        // Iron on the first three, so the runite on the others would show if it did count.
+        val body = listOf(Wearpos.Torso, Wearpos.Legs, Wearpos.LeftHand)
+        val mixed = all.map { (pos, obj) -> pos to if (pos in body) fortified(Iron) else obj }
+        assertEquals(List(5) { 2 }, calculate(*mixed.toTypedArray()).defences())
+        assertEquals(36, calculate(*all.takeLast(3).toTypedArray()).meleeStr)
     }
 
     @Test
@@ -85,9 +111,9 @@ class FortifiedArmorTest {
 
     @Test
     fun `the description leaves out what is not added`() {
-        assertEquals("+5 defence", FortifiedArmor.describe(listOf(Runite)))
+        assertEquals("+2.5 defence", FortifiedArmor.describe(listOf(Runite)))
         assertEquals(
-            "+8 defence, +15 melee accuracy, +5 melee strength",
+            "+4 defence, +6 melee accuracy, +2 melee strength",
             FortifiedArmor.describe(listOf(EnchantedSteel, EnchantedMithril, Mithril)),
         )
     }

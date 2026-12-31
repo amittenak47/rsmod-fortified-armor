@@ -579,12 +579,14 @@ internal object TestObjs : ObjReferences() {
 internal class TestRandom : GameRandom {
     var next: (maxExclusive: Int) -> Int = { 0 }
 
+    var nextDouble: () -> Double = { 0.0 }
+
     override fun of(maxExclusive: Int): Int = next(maxExclusive)
 
     override fun of(minInclusive: Int, maxInclusive: Int): Int =
         minInclusive + next(maxInclusive - minInclusive + 1)
 
-    override fun randomDouble(): Double = 0.0
+    override fun randomDouble(): Double = nextDouble()
 }
 
 /** Keeps everything that is sent to the player's client. */

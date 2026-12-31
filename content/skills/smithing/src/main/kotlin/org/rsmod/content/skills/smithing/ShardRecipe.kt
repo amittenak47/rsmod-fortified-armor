@@ -23,8 +23,8 @@ internal object ShardRecipe {
     /** Game cycles (0.6 seconds each) it takes to cut one gem into studs. */
     const val CYCLES_PER_GEM = 2
 
-    /** The chance that an attack breaks a plate off, as `1 in N`. A chance of 1 in 8 is 12.5%. */
-    const val SHATTER_CHANCE = 8
+    /** The chance that an attack breaks a plate off, out of 100. */
+    const val SHATTER_PERCENT = 22.5
 
     /**
      * The runes needed to enchant a plate, based on the [count] that the normal spell needs of the

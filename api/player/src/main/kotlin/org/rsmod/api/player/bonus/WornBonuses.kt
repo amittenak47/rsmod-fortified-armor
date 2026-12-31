@@ -153,16 +153,20 @@ public class WornBonuses @Inject constructor(private val objTypes: ObjTypeList) 
             slayer += type.param(params.bonus_slayer_buff)
             undeadMeleeOnly = type.param(params.bonus_undead_meleeonly)
             slayerMeleeOnly = type.param(params.bonus_slayer_meleeonly)
+        }
 
+        val fortifiedDefence = FortifiedArmor.wornDefence(player.worn)
+        defStab += fortifiedDefence
+        defSlash += fortifiedDefence
+        defCrush += fortifiedDefence
+        defRange += fortifiedDefence
+        defMagic += fortifiedDefence
+        for (wearpos in FortifiedArmor.activeWearpos(player.worn)) {
+            val obj = player.worn[wearpos.slot]
             for (fortification in FortifiedArmor.fortifications(obj, wearpos)) {
                 offStab += fortification.meleeAccuracy
                 offSlash += fortification.meleeAccuracy
                 offCrush += fortification.meleeAccuracy
-                defStab += fortification.defence
-                defSlash += fortification.defence
-                defCrush += fortification.defence
-                defRange += fortification.defence
-                defMagic += fortification.defence
                 meleeStr += fortification.meleeStrength
             }
         }

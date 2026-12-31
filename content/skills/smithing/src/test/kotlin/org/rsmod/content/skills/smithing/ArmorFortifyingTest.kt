@@ -43,8 +43,7 @@ class ArmorFortifyingTest {
                             fortify(armor, Wearpos.Legs, plate).armor
                         }
                     assertEquals(plates, FortifiedArmor.fortifications(armor, Wearpos.Legs))
-                    val fourth = ArmorFortifying.fortify(armor, armorType, Wearpos.Legs, first)
-                    assertEquals(Result.Full, fourth)
+                    assertEquals(Result.Full, tryToFortify(armor, Wearpos.Legs, first))
                 }
             }
         }
@@ -54,9 +53,7 @@ class ArmorFortifyingTest {
     fun `works on every armor slot and on nothing else`() {
         val worked =
             Wearpos.entries.filter {
-                val result =
-                    ArmorFortifying.fortify(armor(), armorType, it, Fortification.EnchantedRunite)
-                result is Result.Fortified
+                tryToFortify(armor(), it, Fortification.EnchantedRunite) is Result.Fortified
             }
         val expected =
             listOf(
@@ -74,8 +71,26 @@ class ArmorFortifyingTest {
     fun `defenders are refused, for normal and enchanted plates`() {
         val defender = InvObj(TestGame.DEFENDER, 1)
         for (plate in Fortification.entries) {
-            val result = ArmorFortifying.fortify(defender, defenderType, Wearpos.LeftHand, plate)
+            val leftHand = Wearpos.LeftHand
+            val result = ArmorFortifying.fortify(worn(), defender, defenderType, leftHand, plate)
             assertEquals(Result.Defender, result)
+        }
+    }
+
+    @Test
+    fun `a fourth piece is refused, but the three pieces can still get more plates`() {
+        val plates = listOf(Fortification.Iron)
+        val pieces = listOf(Wearpos.Hat, Wearpos.Legs, Wearpos.Feet)
+        val worn = worn(*pieces.map { it to plates }.toTypedArray())
+        for (wearpos in FortifiedArmor.armorWearpos) {
+            val armor = worn[wearpos.slot] ?: armor()
+            val result = tryToFortify(armor, wearpos, Fortification.Runite, worn)
+            if (wearpos in pieces) {
+                val expected = listOf(Fortification.Iron, Fortification.Runite)
+                assertEquals(expected, (result as Result.Fortified).fortifications)
+            } else {
+                assertEquals(Result.TooManyPieces, result)
+            }
         }
     }
 
@@ -87,13 +102,13 @@ class ArmorFortifyingTest {
     }
 
     @Test
-    fun `about one in eight attacks breaks a plate off`() {
+    fun `about 22 and a half percent of attacks break a plate off`() {
         val worn = worn(Wearpos.Torso to listOf(Fortification.Iron))
         val random = seeded()
         val attacks = 80_000
         val shattered = (1..attacks).count { ArmorFortifying.rollShatter(worn, random) != null }
         val percentage = 100.0 * shattered / attacks
-        assertTrue(abs(percentage - 12.5) < 0.5) { "Was $percentage%." }
+        assertTrue(abs(percentage - 22.5) < 0.5) { "Was $percentage%." }
     }
 
     @Test
@@ -108,6 +123,16 @@ class ArmorFortifyingTest {
     }
 
     @Test
+    fun `plates only break off the pieces that count`() {
+        val plates = listOf(Fortification.Iron)
+        val worn = worn(*FortifiedArmor.armorWearpos.map { it to plates }.toTypedArray())
+        val random = seeded()
+        val shattered = (1..1_000).mapNotNull { ArmorFortifying.rollShatter(worn, random) }
+        val expected = setOf(Wearpos.Torso, Wearpos.Legs, Wearpos.LeftHand)
+        assertEquals(expected, shattered.map { it.wearpos }.toSet())
+    }
+
+    @Test
     fun `nothing breaks when nothing is fortified`() {
         // An amulet can have charges in the same place, and those must not be touched.
         val worn = worn(Wearpos.Torso to emptyList())
@@ -116,7 +141,14 @@ class ArmorFortifyingTest {
     }
 
     private fun fortify(armor: InvObj, wearpos: Wearpos, plate: Fortification): Result.Fortified =
-        ArmorFortifying.fortify(armor, armorType, wearpos, plate) as Result.Fortified
+        tryToFortify(armor, wearpos, plate) as Result.Fortified
+
+    private fun tryToFortify(
+        armor: InvObj,
+        wearpos: Wearpos,
+        plate: Fortification,
+        worn: Inventory = worn(),
+    ): Result = ArmorFortifying.fortify(worn, armor, armorType, wearpos, plate)
 
     private fun armor(): InvObj = InvObj(TestGame.PLATEBODY, 1)
 
@@ -130,6 +162,9 @@ class ArmorFortifyingTest {
 
     private fun seeded(): TestRandom {
         val random = Random(1)
-        return TestRandom().apply { next = random::nextInt }
+        return TestRandom().apply {
+            next = random::nextInt
+            nextDouble = random::nextDouble
+        }
     }
 }
