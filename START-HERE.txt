@@ -23,15 +23,8 @@ Running the server
 
 Connecting a game client
 
-  1. Install RSProx from https://github.com/blurite/rsprox.
-  2. Press + next to Proxy Target and pick .data\rsprox-target.yaml in this
-     folder. It holds the address and the public key of this server. If you
-     make new keys, the Modulus line in it has to be replaced with the one
-     in .data\client.key.
-  3. Restart RSProx, choose RS Mod as the Proxy Target and start a session
-     with the official (native) client. RuneLite needs an extra setting for
-     this older revision, which the RSProx page explains.
-  4. Log in with any name and password while the server is running.
+  SETUP.md explains RSProx, the program that starts the game client and
+  connects it to this server, and how to install everything on a new PC.
 
 How fortified plates work
 
