@@ -8,15 +8,12 @@ internal object SmithingLocs : LocReferences() {
     val furnaces =
         listOf(
                 "furnace",
-                "furnace2",
                 "furnace3",
                 "furnace_legendsquest",
                 "furnace_upass",
                 "furnace_lassar01_default01",
-                "furnace_clay01_twilight",
                 "regicide_furnace",
                 "viking_furnace",
-                "viking_furnace2",
                 "dwarf_keldagrim_furnace",
                 "dwarf_keldagrim_furnace2",
                 "newbiefurnace",
@@ -39,6 +36,15 @@ internal object SmithingLocs : LocReferences() {
                 "nex_furnace",
                 "cam_torum_furnace",
                 "cof_furnace",
+                "furnace_lassar01_default01_shadow",
+                "dorgesh_blacksmith_furnace_combine",
+                "iznot_clay_forge",
+                "tzhaar_forge",
+                "brimstone_furnace",
+                "cam_torum_sacred_forge",
+                "zqfurnace_lit",
+                "lovaquest_tower_furnace_lit",
+                "bcs_furnace_lit",
             )
             .map { find(it) }
 
@@ -59,9 +65,9 @@ internal object SmithingLocs : LocReferences() {
                 "gh_anvil",
                 "sw_anvil",
                 "gim_anvil",
-                "camdozaal_anvil",
                 "cam_torum_anvil",
                 "chasm_anvil",
+                "pvpa_fake_anvil",
             )
             .map { find(it) }
 }

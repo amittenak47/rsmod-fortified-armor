@@ -4,6 +4,35 @@ Double-click Edit-Mod.cmd to open the fortified plate recipe in VS Code.
 Test-Mod.cmd runs its tests. Check-Project.cmd compiles everything and runs
 all the tests that do not need the game cache.
 
+Running the server
+
+  Open PowerShell in this folder and run these two lines:
+
+    $env:JAVA_HOME = "$PWD\.gradle\mod-tools\jdk-21.0.13.1+2"
+    .\gradlew.bat run --console=plain
+
+  It is ready when it says "Bound to ports: 43594". Ctrl+C stops it. It
+  accepts any password, and other computers on your network can reach it
+  if Windows Firewall lets them.
+
+  Some files change the game data itself: SmithingLocs.kt, ShardObjs.kt,
+  ShardModels.kt and PlateClientScripts.kt. After changing one of those,
+  stop the server and pack the game files again before you start it:
+
+    .\gradlew.bat packCache --console=plain
+
+Connecting a game client
+
+  1. Install RSProx from https://github.com/blurite/rsprox.
+  2. Press + next to Proxy Target and pick .data\rsprox-target.yaml in this
+     folder. It holds the address and the public key of this server. If you
+     make new keys, the Modulus line in it has to be replaced with the one
+     in .data\client.key.
+  3. Restart RSProx, choose RS Mod as the Proxy Target and start a session
+     with the official (native) client. RuneLite needs an extra setting for
+     this older revision, which the RSProx page explains.
+  4. Log in with any name and password while the server is running.
+
 How fortified plates work
 
   1. Use a bar on a furnace and pick the shards in the menu. Each bar
@@ -59,9 +88,10 @@ Where to change things (Ctrl+P in VS Code finds the files)
 
 fortified-plates.html shows the icons and lets you try the rules.
 
-This workspace has no game client and no game cache, so none of this has
-been seen in a running game yet. README.md explains how to install the
-server and which client to use. In the game, an admin can type
+The server runs with the real game files, and a test plays through every
+step on it: gradlew.bat :content:skills:smithing:integration. Nobody has
+looked at it in a game client yet, so the icons, the number on the slot,
+the animations and the sounds are unseen. In the game, an admin can type
 ::invadd iron_bar 28 to get bars. The item names are in
 .data/symbols/obj.sym, for example iron_shards, runite_fortified_plate
 or runite_enchanted_fortified_plate.

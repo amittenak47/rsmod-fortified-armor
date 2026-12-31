@@ -48,6 +48,15 @@ constructor(private val objTypes: ObjTypeList, private val enumResolver: EnumTyp
             }
         }
 
+        val enchantList = enumResolver[spell_enums.jewellery_enchantment_spells]
+        for (spellObj in enchantList.filterValuesNotNull().values) {
+            // The first one is the button that goes back to the spellbook, which is not a spell.
+            val isSpell = objTypes[spellObj].paramOrNull(params.spell_castxp) != null
+            if (isSpell) {
+                spells[spellObj.id] = spellObj.toMagicSpell()
+            }
+        }
+
         return spells
     }
 

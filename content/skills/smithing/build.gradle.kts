@@ -1,11 +1,22 @@
 plugins {
     id("base-conventions")
+    id("integration-test-suite")
 }
 
 dependencies {
     implementation(projects.api.pluginCommons)
     implementation(projects.api.scriptAdvanced)
     implementation(projects.api.spells)
+    integrationImplementation(libs.clikt)
+    integrationImplementation(libs.rsprot.api)
+    integrationImplementation(projects.api.gameProcess)
+    integrationImplementation(projects.api.net)
+    integrationImplementation(projects.api.npc)
+    integrationImplementation(projects.api.pluginCommons)
+    integrationImplementation(projects.api.realm)
+    integrationImplementation(projects.api.registry)
+    integrationImplementation(projects.engine.annotations)
+    integrationImplementation(projects.server.app)
     testImplementation(libs.fastutil)
     testImplementation(libs.flyway.core)
     testImplementation(libs.guice)

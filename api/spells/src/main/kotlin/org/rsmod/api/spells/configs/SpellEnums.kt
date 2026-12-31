@@ -8,5 +8,8 @@ internal typealias spell_enums = SpellEnums
 
 internal object SpellEnums : EnumReferences() {
     val spellbooks: EnumType<Int, EnumType<Int, ObjType>> = find("spellbooks")
+    /** The spells in the "Jewellery Enchantments" menu. They are not part of [spellbooks]. */
+    val jewellery_enchantment_spells = find<Int, ObjType>("jewellery_enchantment_spells")
+
     val autocast_spells = find<Int, ObjType>("autocast_spells")
 }
