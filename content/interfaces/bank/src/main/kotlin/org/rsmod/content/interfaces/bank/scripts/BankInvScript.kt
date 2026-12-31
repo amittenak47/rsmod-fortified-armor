@@ -42,6 +42,7 @@ import org.rsmod.content.interfaces.bank.leftClickQtyMode
 import org.rsmod.content.interfaces.bank.selectedTab
 import org.rsmod.content.interfaces.bank.setBankWornBonuses
 import org.rsmod.content.interfaces.bank.setBanksideExtraOps
+import org.rsmod.content.interfaces.bank.util.BankDeposits
 import org.rsmod.content.interfaces.bank.util.BankSlots
 import org.rsmod.content.interfaces.bank.util.bulkShift
 import org.rsmod.content.interfaces.bank.util.leftShift
@@ -173,7 +174,7 @@ constructor(
             return
         }
 
-        if (withdrawCert && !objType.canCert) {
+        if (withdrawCert && (!objType.canCert || obj.vars != 0)) {
             mes("This item cannot be withdrawn as a note.")
         }
 
@@ -229,16 +230,29 @@ constructor(
             return false
         }
 
+        // Objs with vars each need their own bank slot, so they are deposited one at a time.
+        if (obj.vars != 0 && count > 1) {
+            val slots =
+                inventory.indices
+                    .filter { inventory[it]?.id == obj.id && inventory[it]?.vars != 0 }
+                    .sortedBy { it != slot }
+                    .take(count)
+            var deposited = false
+            for (varObjSlot in slots) {
+                if (!invDeposit(varObjSlot, count = 1, inventory)) {
+                    break
+                }
+                deposited = true
+            }
+            return deposited
+        }
+
         val tab = selectedTab
 
         val placeholder = objTypes.placeholder(objType)
-        val containedObjSlot = bank.indexOfFirst { it?.id == obj.id || it?.id == placeholder.id }
-        val prioritySlot =
-            if (containedObjSlot != -1) {
-                containedObjSlot
-            } else {
-                tab.slotRange(this).firstOrNull { bank[it] == null }
-            }
+        val containedObjSlot =
+            BankDeposits.findContainedSlot(bank.objs.asList(), obj, placeholder.id)
+        val prioritySlot = containedObjSlot ?: tab.slotRange(this).firstOrNull { bank[it] == null }
 
         // Mainly done for emulation purposes - compress all other bank tabs. This is not done
         // for main bank tab.
@@ -291,10 +305,12 @@ constructor(
             return false
         }
 
-        // Cheap way of checking if obj has taken a new slot in bank.
+        // Cheap way of checking if obj has taken a new slot in bank. This can only happen when
+        // there
+        // was no other slot for it. (The next tab may start with another obj that has the same id)
         val expectedSlot = tabSlots.last + 1
         val expectedObj = objTypes.uncert(obj)
-        if (bank[expectedSlot]?.id == expectedObj.id) {
+        if (prioritySlot == null && bank[expectedSlot]?.id == expectedObj.id) {
             tab.increaseSize(this)
         }
 
@@ -407,34 +423,22 @@ constructor(
             return
         }
 
-        val containedBankObjs = bank.mapNotNull { it?.id }.toHashSet()
-
-        val uniqueInvObjs = mutableSetOf<Int>()
+        val deposits = mutableListOf<BankDeposits.Deposit>()
         for (invObj in from) {
             val type = objTypes.getOrNull(invObj) ?: continue
             val uncert = objTypes.uncert(type)
             if (uncert.param(params.no_bank) != 0) {
                 continue
             }
-            uniqueInvObjs += uncert.id
+            val bankType = objTypes.untransform(uncert)
+            val placeholder =
+                if (bankType.hasPlaceholder) objTypes.placeholder(bankType).id else null
+            deposits += BankDeposits.Deposit(bankType.id, placeholder, invObj?.vars ?: 0)
         }
 
-        val containedObjMatches =
-            uniqueInvObjs.count { obj ->
-                val type = objTypes.untransform(objTypes.getValue(obj))
-                val containsType = type.id in containedBankObjs
-                val containsPlaceholder =
-                    type.hasPlaceholder && objTypes.placeholder(type).id in containedBankObjs
-                containsType || containsPlaceholder
-            }
-        val requiredSlots = uniqueInvObjs.count()
+        val requiredSlots = BankDeposits.countRequiredSlots(bank.objs.asList(), deposits)
         val emptySlotCount = tab.slotRange(this).count { bank[it] == null }
-        val newInsertSlots = requiredSlots - containedObjMatches - emptySlotCount
-
-        check(newInsertSlots >= 0) {
-            "`newInsertSlots` should not be negative: $newInsertSlots " +
-                "(required=$requiredSlots, contained=$containedObjMatches, empty=$emptySlotCount)"
-        }
+        val newInsertSlots = max(0, requiredSlots - emptySlotCount)
 
         // Make space for new obj insertions by moving all objs that come _after_ the target bank
         // tab by the corresponding slot amount.
@@ -465,7 +469,12 @@ constructor(
             }
         }
 
-        val fromSlots = from.indices.filter { from[it] != null }.distinctBy { from[it]?.id }
+        // Each transfer moves every obj of the same id, but plain objs and objs with vars are never
+        // moved together.
+        val fromSlots =
+            from.indices
+                .filter { from[it] != null }
+                .distinctBy { slot -> from[slot]?.let { it.id to (it.vars != 0) } }
         val tabSlots = tab.slotRange(this)
 
         val bankCapacity = bankCapacity

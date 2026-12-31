@@ -209,13 +209,33 @@ class BankInsertQueryTest {
     }
 
     @Test
-    fun `insert var obj with cert template`() {
+    fun `insert var objs that can be certed individually`() {
         val inventory = bank()
         val transaction = transaction {
             val bankInv = select(inventory)
             insert {
                 into = bankInv
                 obj = abyssal_whip
+                count = 2
+                vars = 16
+                slot = 10
+                uncert = true
+            }
+        }
+        assertTrue(transaction.success)
+        assertEquals(2, inventory.occupiedSpace())
+        assertEquals(Obj(abyssal_whip, vars = 16), inventory[10])
+        assertEquals(Obj(abyssal_whip, vars = 16), inventory[11])
+    }
+
+    @Test
+    fun `fail to insert cert with vars`() {
+        val inventory = bank()
+        val transaction = transaction {
+            val bankInv = select(inventory)
+            insert {
+                into = bankInv
+                obj = cert_abyssal_whip
                 count = 2
                 vars = 16
                 slot = 10

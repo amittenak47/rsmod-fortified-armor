@@ -12,10 +12,10 @@ internal object InterfaceEvents {
         event: IfEvent,
     ): Boolean {
         val verifyStaticEvents = comsub == -1
-        return if (verifyStaticEvents) {
-            component.hasEvent(event)
-        } else {
-            ui.hasEvent(component, comsub, event)
+        if (verifyStaticEvents && component.hasEvent(event)) {
+            return true
         }
+        // Components can also be given events of their own with `ifSetEvents` and a slot of `-1`.
+        return ui.hasEvent(component, comsub, event)
     }
 }

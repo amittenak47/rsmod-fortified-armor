@@ -167,9 +167,11 @@ public class Transaction<T>(
             capacity: Int,
         ): TransactionResult {
             val template = this@Transaction.certTemplate(obj)
-            if (template != null && vars > 0) {
+            if (template != null && template.isCert && vars > 0) {
                 return TransactionResult.VarObjIncorrectlyHasCert
             }
+            // Objs that carry vars are always stored one per slot and never as a cert, even when a
+            // cert was requested. Merging or noting them would discard their vars.
             if (vars > 0) {
                 return insertIndividual(obj, count, capacity)
             }
@@ -210,12 +212,14 @@ public class Transaction<T>(
             if (isDummyitem) {
                 return TransactionResult.RestrictedDummyitem
             }
-            val placeholderSlot = if (placeholders) findPlaceholderSlot(obj) else null
+            // Only stack on top of a plain obj. A matching obj with vars must be left untouched.
+            val previousSlot = indexOf(obj, hasVars = false)
+            val placeholderSlot =
+                if (placeholders && previousSlot == null) findPlaceholderSlot(obj) else null
             if (placeholderSlot != null) {
                 this[placeholderSlot] = TransactionObj(obj, count)
                 return TransactionResult.Ok(requested = count, completed = count)
             }
-            val previousSlot = indexOf(obj)
             if (previousSlot != null) {
                 val prevCount = this[previousSlot]?.count ?: 0
                 val sumCount = count.toLong() + prevCount
@@ -282,11 +286,11 @@ public class Transaction<T>(
 
         private fun TransactionInventory<T>.findPlaceholderSlot(obj: Int): Int? {
             val template = this@Transaction.placeholderTemplate(obj)
-            return if (template != null && !template.isPlaceholder) {
-                indexOf(template.link)
-            } else {
-                null
+            if (template == null || template.isPlaceholder) {
+                return null
             }
+            val strictSlot = strictSlot ?: return indexOf(template.link)
+            return strictSlot.takeIf { this[it]?.id == template.link }
         }
     }
 
@@ -299,6 +303,11 @@ public class Transaction<T>(
         public var strictSlot: Int? = null,
         private var preferredSlot: Int = 0,
         public var placehold: Boolean = false,
+        /**
+         * When set, restricts the query to objs that carry vars (`true`) or to plain objs
+         * (`false`). By default, any obj with a matching id can be deleted.
+         */
+        public var hasVars: Boolean? = null,
     ) : TransactionQuery {
         public var count: Int
             get() = preferredCount ?: 0
@@ -344,7 +353,7 @@ public class Transaction<T>(
         }
 
         private fun TransactionInventory<T>.deleteStack(obj: Int, count: Int): TransactionResult {
-            val slot = indexOf(obj, solveSlot)
+            val slot = indexOf(obj, solveSlot, hasVars)
             if (slot == null && isStrictCount) {
                 return TransactionResult.ObjNotFound
             } else if (slot == null) {
@@ -368,7 +377,7 @@ public class Transaction<T>(
             obj: Int,
             count: Int,
         ): TransactionResult {
-            val slots = indexesOf(obj, count, solveSlot)
+            val slots = indexesOf(obj, count, solveSlot, hasVars = hasVars)
             if (slots.isEmpty() && isStrictCount) {
                 return TransactionResult.ObjNotFound
             } else if (strictSlot != null && slots.firstOrNull() != strictSlot) {
@@ -443,7 +452,7 @@ public class Transaction<T>(
             // we search for all objs of matching id individually so that their vars
             // can also be copied and transferred appropriately.
             if (count > 1 && obj.hasVars) {
-                val slots = from.indexesOf(obj.id, count, fromSlot, mutableListOf())
+                val slots = from.indexesOf(obj.id, count, fromSlot, mutableListOf(), hasVars = true)
                 if (slots.isEmpty()) {
                     return TransactionResult.Exception(
                         "`slots` should never be empty at this point."
@@ -495,6 +504,9 @@ public class Transaction<T>(
                         strictCount = insert.completed,
                         placehold = placehold,
                         preferredSlot = fromSlot,
+                        // Vars are copied from `obj`, so only objs of the same kind can be moved
+                        // along with it.
+                        hasVars = obj.hasVars,
                     )
                     .result()
             if (delete !is TransactionResult.Ok) {
@@ -528,6 +540,7 @@ public class Transaction<T>(
                             strictCount = obj.count,
                             placehold = placehold,
                             preferredSlot = slot,
+                            hasVars = true,
                         )
                         .result()
                 if (delete is TransactionResult.Err) {
@@ -556,26 +569,26 @@ public class Transaction<T>(
 
         private fun TransactionInventory<T>.totalCount(obj: Int): Int {
             if (stackNone) {
-                return image.count { it?.id == obj }
+                return image.count { it?.id == obj && !it.hasVars }
             } else if (stackAll) {
-                val index = indexOf(obj) ?: return 0
+                val index = indexOf(obj, hasVars = false) ?: return 0
                 return this[index]?.count ?: 0
             }
             val stackable = this@Transaction.stackable(obj)
             if (stackable) {
-                val index = indexOf(obj) ?: return 0
+                val index = indexOf(obj, hasVars = false) ?: return 0
                 return this[index]?.count ?: 0
             }
             val certTemplate = this@Transaction.certTemplate(obj)
             if (certTemplate != null && certTemplate.isCert) {
-                val index = indexOf(obj) ?: return 0
+                val index = indexOf(obj, hasVars = false) ?: return 0
                 return this[index]?.count ?: 0
             }
-            return image.count { it?.id == obj }
+            return image.count { it?.id == obj && !it.hasVars }
         }
 
         private fun TransactionInventory<T>.totalVarCount(obj: Int): Int {
-            return image.count { it?.id == obj }
+            return image.count { it?.id == obj && it.hasVars }
         }
     }
 

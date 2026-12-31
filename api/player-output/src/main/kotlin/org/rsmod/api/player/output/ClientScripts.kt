@@ -57,6 +57,25 @@ public object ClientScripts {
         player.runClientScript(58, title, joinedChoices)
 
     /**
+     * Fills in the "make" menu, which can hold up to `10` [objs].
+     *
+     * @param mode the key in `enum_1809` for the option that is shown on each obj. (e.g., `Smelt`)
+     * @param joinedText The title, followed by the name of each obj, split by the `|` character.
+     * @param maxCount The highest quantity that the player can pick, which can not go over `28`.
+     */
+    public fun skillMultiSetup(
+        player: Player,
+        mode: Int,
+        joinedText: String,
+        maxCount: Int,
+        objs: List<ObjType>,
+    ) {
+        require(objs.size in 1..10) { "Can only have 1 to 10 `objs`. (size=${objs.size})" }
+        val objIds = List(10) { index -> objs.getOrNull(index)?.id ?: -1 }
+        player.runClientScript(2046, listOf(mode, joinedText, maxCount) + objIds + maxCount)
+    }
+
+    /**
      * Values for [layerMode] can be found in [org.rsmod.api.config.Constants] prefixed with
      * `meslayer_mode`. (i.e., `meslayer_mode_countdialog`)
      */

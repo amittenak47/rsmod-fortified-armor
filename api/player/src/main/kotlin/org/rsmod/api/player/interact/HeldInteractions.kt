@@ -9,6 +9,7 @@ import org.rsmod.api.config.refs.synths
 import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.invtx.invDel
 import org.rsmod.api.market.MarketPrices
+import org.rsmod.api.player.bonus.FortifiedArmor
 import org.rsmod.api.player.dialogue.Dialogue
 import org.rsmod.api.player.events.interact.HeldContentEvents
 import org.rsmod.api.player.events.interact.HeldDropEvents
@@ -111,6 +112,7 @@ private constructor(
         val objType = objTypes[obj]
         val price = marketPrices[objType] ?: 0
         player.objExamine(objType, obj.count, price)
+        FortifiedArmor.examine(player, obj, objType)
     }
 
     private suspend fun interact(
@@ -481,7 +483,7 @@ constructor(
         val observer = observerUUID ?: error("`observerUUID` not set for player: $this")
         val entity =
             ObjEntity(id = invObj.id, count = transaction.completed(), scope = ObjScope.Private.id)
-        val obj = Obj(coords, entity, currentMapClock, observer)
+        val obj = Obj(coords, entity, currentMapClock, observer, vars = invObj.vars)
         val dropped = repo.add(obj, duration, reveal)
         if (!dropped) {
             return false

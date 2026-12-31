@@ -108,12 +108,16 @@ constructor(private val updates: ZoneUpdateMap, private val objTypes: ObjTypeLis
         if (!stackable) {
             return false
         }
+        // Merging would discard the vars of one of the objs.
+        if (vars != 0 || other.vars != 0) {
+            return false
+        }
         val totalCount = count.toLong() + other.count
         return totalCount <= Int.MAX_VALUE
     }
 
     private fun Obj.singleCopy(): Obj =
-        Obj(coords, entity.copy(count = 1), creationCycle, receiverId)
+        Obj(coords, entity.copy(count = 1), creationCycle, receiverId, vars = vars)
 
     public companion object {
         /**

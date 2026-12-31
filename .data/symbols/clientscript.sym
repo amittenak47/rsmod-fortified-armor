@@ -6000,7 +6000,7 @@
 5999	[proc,script5999]
 6000	[proc,script6000]
 6001	[proc,script6001]
-6002	[clientscript,settings_questlist_section_page]
+6002	[clientscript,cc_outline_swapper]
 6003	[clientscript,examine_item]
 6004	[proc,examine_item]
 6005	[proc,examine_price_info]
@@ -7917,3 +7917,4 @@
 7918	[clientscript,script7918]
 7919	[clientscript,script7919]
 7920	[clientscript,script7920]
+20000	[clientscript,wear_fortified_level]

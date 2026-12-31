@@ -36,9 +36,9 @@ public class ComponentEventMap(
     public data class Event(val component: Int, val start: Int, val end: Int, val events: Long) {
         public companion object {
             public fun from(component: Int, start: Int, end: Int, events: Long): Event {
-                val clampedStart = if (start == -1) 0 else start
+                // A start of `-1` is kept as is, since that slot refers to the component itself.
                 val clampedEnd = if (end == -1) Int.MAX_VALUE else end
-                return Event(component, clampedStart, clampedEnd, events)
+                return Event(component, start, clampedEnd, events)
             }
         }
     }

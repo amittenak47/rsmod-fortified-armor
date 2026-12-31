@@ -34,10 +34,11 @@ public class TransactionInventory<T>(
         max: Int,
         startIndex: Int = 0,
         slots: MutableList<Int> = emptyIndexList(),
+        hasVars: Boolean? = null,
     ): List<Int> {
         for (i in image.indices) {
             val slot = (i + startIndex) % image.size
-            if (image[slot]?.id == obj) {
+            if (image[slot].matches(obj, hasVars)) {
                 slots += slot
                 if (slots.size >= max) {
                     break
@@ -47,15 +48,18 @@ public class TransactionInventory<T>(
         return slots
     }
 
-    internal fun indexOf(obj: Int, startIndex: Int = 0): Int? {
+    internal fun indexOf(obj: Int, startIndex: Int = 0, hasVars: Boolean? = null): Int? {
         for (i in image.indices) {
             val slot = (i + startIndex) % image.size
-            if (image[slot]?.id == obj) {
+            if (image[slot].matches(obj, hasVars)) {
                 return slot
             }
         }
         return null
     }
+
+    private fun TransactionObj?.matches(obj: Int, hasVars: Boolean?): Boolean =
+        this != null && id == obj && (hasVars == null || this.hasVars == hasVars)
 
     internal operator fun set(slot: Int, obj: TransactionObj?) {
         image[slot] = obj

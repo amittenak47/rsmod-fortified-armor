@@ -42,4 +42,23 @@ object BaseVarObjBits : VarObjBitBuilder() {
             startBit = 18
             endBit = 31
         }
+
+    // The highest bits are used so that armor with charges in the lower bits can be fortified.
+    val fortification_1 =
+        build("fortification_1") {
+            startBit = 19
+            endBit = 22
+        }
+
+    val fortification_2 =
+        build("fortification_2") {
+            startBit = 23
+            endBit = 26
+        }
+
+    val fortification_3 =
+        build("fortification_3") {
+            startBit = 27
+            endBit = 30
+        }
 }

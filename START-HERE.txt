@@ -1,0 +1,65 @@
+RS Mod  |  Local mod development
+
+Double-click Edit-Mod.cmd to open the fortified plate recipe in VS Code.
+Test-Mod.cmd runs its tests. Check-Project.cmd compiles everything and runs
+all the tests that do not need the game cache.
+
+How fortified plates work
+
+  1. Use a bar on a furnace and pick the shards in the menu. Each bar
+     becomes 5 shards.
+  2. Choose Combine on the shards. 140 shards become 1 armor plate.
+  3. Use the armor plate on an anvil. It becomes a fortified plate.
+  4. Optional: use a chisel on a cut gem to get 4 studs. Then cast the
+     enchant spell of that gem on the fortified plate. This takes 4 studs
+     and a few more runes than the spell normally does.
+  5. Click the plate in your inventory. The worn equipment tab opens by
+     itself. Click the armor you want to put it on. An F key also works.
+     Clicking the icon of a tab drops the plate, as with any other item.
+
+  A piece of armor holds up to 3 plates, normal and enchanted mixed. They
+  add up. The slot shows the total defence in its corner, in green, or in
+  light blue if any plate is enchanted. It works on the head, body, legs,
+  shield, hands and feet slots, for any item worn there except defenders.
+
+  Metal        Defence   Enchanted adds                     Gem
+  Iron         +1        +5 melee accuracy                  sapphire
+  Steel        +2        +10 melee accuracy                 emerald
+  Mithril      +3        +5 melee accuracy, +5 strength     ruby
+  Adamantite   +4        +5 melee strength                  diamond
+  Runite       +5        +10 melee strength                 dragonstone
+
+  Each time an npc or player attacks you there is a 12.5% chance that a
+  plate shatters. One fortified piece loses the last plate you put on it.
+  The armor itself stays as it is.
+
+Where to change things (Ctrl+P in VS Code finds the files)
+
+  ShardRecipe.kt          Amounts, speed, extra runes, shatter chance
+  Fortification.kt        What each plate adds
+  FortifiedArmor.kt       Plates per piece, armor slots, defenders
+  ShardMetal.kt           The metals, and the gem of each
+  StudGem.kt              The gems, their spells and animations
+  ShardObjs.kt            Item names and descriptions
+  ShardModels.kt          Icon colours
+  SmithingLocs.kt         Which furnaces and anvils work
+  ShardScript.kt          Furnace, Combine, anvil and chisel steps
+  EnchantPlateScript.kt   Casting the enchant spell on a plate
+  FortifyArmorScript.kt   Using a plate on armor, the number, shattering
+  PlateClientScripts.kt   The two scripts that run in the game client
+
+fortified-plates.html shows the icons and lets you try the rules.
+
+This workspace has no game client and no game cache, so none of this has
+been seen in a running game yet. README.md explains how to install the
+server and which client to use. In the game, an admin can type
+::invadd iron_bar 28 to get bars. The item names are in
+.data/symbols/obj.sym, for example iron_shards, runite_fortified_plate
+or runite_enchanted_fortified_plate.
+
+Local branch   mods/local
+Base revision  fa13b3f67172ef36e15d6b1514358aee61411796
+Build tools    Gradle 9.0.0 and Temurin JDK 21.0.13.1+2
+
+The launchers use the private JDK under .gradle/mod-tools in this folder.
+Keep that directory in place. Your system Java settings are unchanged.

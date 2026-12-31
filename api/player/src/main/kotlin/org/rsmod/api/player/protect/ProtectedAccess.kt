@@ -28,6 +28,7 @@ import org.rsmod.api.invtx.invTransaction
 import org.rsmod.api.invtx.invTransfer
 import org.rsmod.api.invtx.select
 import org.rsmod.api.market.MarketPrices
+import org.rsmod.api.player.bonus.FortifiedArmor
 import org.rsmod.api.player.cinematic.CameraMode
 import org.rsmod.api.player.cinematic.Cinematic
 import org.rsmod.api.player.cinematic.MinimapState
@@ -110,6 +111,8 @@ import org.rsmod.api.player.ui.ifSetNpcHead
 import org.rsmod.api.player.ui.ifSetObj
 import org.rsmod.api.player.ui.ifSetPlayerHead
 import org.rsmod.api.player.ui.ifSetText
+import org.rsmod.api.player.ui.ifSkillMulti
+import org.rsmod.api.player.ui.skillMultiButtons
 import org.rsmod.api.player.vars.VarPlayerIntMapDelegate
 import org.rsmod.api.player.vars.resyncVar
 import org.rsmod.api.player.vars.setActiveMoveSpeed
@@ -1243,6 +1246,7 @@ public class ProtectedAccess(
         val obj = inventory[slot] ?: return resendSlot(inventory, 0)
         val normalized = context.objTypes.normalize(context.objTypes[obj])
         player.objExamine(normalized, obj.count, marketPrices[normalized] ?: 0)
+        FortifiedArmor.examine(player, obj, normalized)
     }
 
     /** @see [org.rsmod.api.player.stat.stat] */
@@ -2854,6 +2858,34 @@ public class ProtectedAccess(
      */
     public suspend fun menu(title: String, vararg choices: String, hotkeys: Boolean = false): Int {
         return menu(title, hotkeys, choices.toList())
+    }
+
+    /**
+     * Opens the "make" menu in the chatbox, suspending until the [player] selects one of the
+     * [objs].
+     *
+     * @param mode the key in `enum_1809` for the option that is shown on each obj. (e.g., `Smelt`)
+     * @param maxCount the highest quantity that the player can pick. The menu itself does not go
+     *   over `28`.
+     * @throws ProtectedAccessLostException if the player could not retain protected access after
+     *   the coroutine suspension.
+     * @throws IllegalArgumentException if [objs] is empty or has more than `10` elements.
+     */
+    public suspend fun skillMulti(
+        title: String,
+        mode: Int,
+        objs: List<ObjType>,
+        maxCount: Int,
+    ): SkillMultiResult {
+        val types = objs.map { context.objTypes[it] }
+        val cappedCount = maxCount.coerceIn(1..28)
+        player.ifSkillMulti(title, mode, types, cappedCount, context.eventBus)
+        val modal = player.ui.getModalOrNull(components.chatbox_chatmodal)
+        val input = coroutine.pause(ResumePauseButtonInput::class)
+        val index = skillMultiButtons.indexOfFirst { it.isType(input.component) }
+        val obj = objs.getOrNull(index) ?: throw ProtectedAccessLostException()
+        resumePauseButtonWithProtectedAccess(input, modal, skillMultiButtons[index])
+        return SkillMultiResult(obj, input.subcomponent)
     }
 
     /**

@@ -5,6 +5,7 @@ import jakarta.inject.Inject
 import org.rsmod.api.config.constants
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.market.MarketPrices
+import org.rsmod.api.player.bonus.FortifiedArmor
 import org.rsmod.api.player.events.interact.WornObjContentEvents
 import org.rsmod.api.player.events.interact.WornObjEvents
 import org.rsmod.api.player.output.ChatType
@@ -310,5 +311,6 @@ constructor(
 
     private fun objExamine(player: Player, obj: InvObj, type: UnpackedObjType) {
         player.objExamine(type, obj.count, marketPrices[type] ?: 0)
+        FortifiedArmor.examine(player, obj, type)
     }
 }

@@ -24,6 +24,7 @@ import org.rsmod.api.server.config.ServerConfig
 import org.rsmod.api.type.resolver.TypeCleanup
 import org.rsmod.api.type.resolver.TypeResolver
 import org.rsmod.api.type.updater.TypeUpdaterCacheSync
+import org.rsmod.api.type.updater.TypeUpdaterClientResources
 import org.rsmod.api.type.updater.TypeUpdaterConfigs
 import org.rsmod.api.type.verifier.TypeVerifier
 import org.rsmod.api.type.verifier.isCacheUpdateRequired
@@ -41,9 +42,11 @@ import org.rsmod.server.shared.DirectoryConstants
 import org.rsmod.server.shared.PluginConstants
 import org.rsmod.server.shared.loader.PluginModuleLoader
 import org.rsmod.server.shared.loader.PluginScriptLoader
+import org.rsmod.server.shared.loader.ResourceTypeBuilderLoader
 import org.rsmod.server.shared.loader.TypeBuilderLoader
 import org.rsmod.server.shared.loader.TypeEditorLoader
 import org.rsmod.server.shared.loader.TypeReferencesLoader
+import org.rsmod.server.shared.util.ResourceBuilderListLoader
 
 fun main(args: Array<String>): Unit = GameServer().main(args)
 
@@ -236,6 +239,13 @@ class GameServer(private val skipTypeVerificationOverride: Boolean? = null) :
 
         val updater = injector.getInstance(TypeUpdaterConfigs::class.java)
         updater.updateAll()
+
+        val resources =
+            ResourceBuilderListLoader.load(
+                injector.getInstance(ResourceTypeBuilderLoader::class.java)
+            )
+        val clientResources = injector.getInstance(TypeUpdaterClientResources::class.java)
+        clientResources.updateAll(resources.clientscripts, resources.models)
     }
 
     private fun cleanUpTypeResolver(injector: Injector) {

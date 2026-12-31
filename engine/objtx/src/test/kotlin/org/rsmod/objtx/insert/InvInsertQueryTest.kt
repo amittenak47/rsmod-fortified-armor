@@ -312,7 +312,7 @@ class InvInsertQueryTest {
     }
 
     @Test
-    fun `insert var objs with cert template and cert flag`() {
+    fun `insert var objs that can be certed without certing them`() {
         val inventory = inv()
         val transaction = transaction {
             val inv = select(inventory)
@@ -322,6 +322,24 @@ class InvInsertQueryTest {
                 count = 2
                 vars = 8
                 cert = true
+            }
+        }
+        assertTrue(transaction.success)
+        assertEquals(2, inventory.occupiedSpace())
+        assertEquals(Obj(abyssal_whip, vars = 8), inventory[0])
+        assertEquals(Obj(abyssal_whip, vars = 8), inventory[1])
+    }
+
+    @Test
+    fun `fail to insert cert with vars`() {
+        val inventory = inv()
+        val transaction = transaction {
+            val inv = select(inventory)
+            insert {
+                into = inv
+                obj = cert_abyssal_whip
+                count = 2
+                vars = 8
             }
         }
         assertTrue(transaction.failure)

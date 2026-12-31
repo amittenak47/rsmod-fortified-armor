@@ -30,6 +30,7 @@ import org.rsmod.api.player.output.ClientScripts.confirmOverlayInit
 import org.rsmod.api.player.output.ClientScripts.ifSetTextAlign
 import org.rsmod.api.player.output.ClientScripts.menu
 import org.rsmod.api.player.output.ClientScripts.objboxSetButtons
+import org.rsmod.api.player.output.ClientScripts.skillMultiSetup
 import org.rsmod.api.player.output.ClientScripts.topLevelChatboxResetBackground
 import org.rsmod.api.player.output.ClientScripts.topLevelMainModalBackground
 import org.rsmod.api.player.output.ClientScripts.topLevelMainModalOpen
@@ -47,6 +48,7 @@ import org.rsmod.game.type.interf.IfSubType
 import org.rsmod.game.type.interf.InterfaceType
 import org.rsmod.game.type.npc.NpcType
 import org.rsmod.game.type.obj.ObjType
+import org.rsmod.game.type.obj.UnpackedObjType
 import org.rsmod.game.type.seq.SeqType
 import org.rsmod.game.ui.Component
 import org.rsmod.game.ui.UserInterface
@@ -546,6 +548,36 @@ internal fun Player.ifChoice(
     chatboxMultiInit(this, title, joinedChoices)
     ifSetEvents(components.chatmenu_pbutton, 1..choiceCountInclusive, IfEvent.PauseButton)
 }
+
+/** @see [skillMultiSetup] */
+internal fun Player.ifSkillMulti(
+    title: String,
+    mode: Int,
+    objs: List<UnpackedObjType>,
+    maxCount: Int,
+    eventBus: EventBus,
+) {
+    ifOpenChat(interfaces.skillmulti, constants.modal_infinitewidthandheight, eventBus)
+    val joinedText = (listOf(title) + objs.map(UnpackedObjType::name)).joinToString("|")
+    skillMultiSetup(this, mode, joinedText, maxCount, objs)
+    for (component in skillMultiButtons.take(objs.size)) {
+        ifSetEvents(component, 1..maxCount, IfEvent.PauseButton)
+    }
+}
+
+internal val skillMultiButtons: List<ComponentType> =
+    listOf(
+        components.skillmulti_a,
+        components.skillmulti_b,
+        components.skillmulti_c,
+        components.skillmulti_d,
+        components.skillmulti_e,
+        components.skillmulti_f,
+        components.skillmulti_g,
+        components.skillmulti_h,
+        components.skillmulti_i,
+        components.skillmulti_j,
+    )
 
 internal fun Player.ifChatPlayer(
     title: String,

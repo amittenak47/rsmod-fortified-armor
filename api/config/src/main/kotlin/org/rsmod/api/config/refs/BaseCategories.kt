@@ -8,6 +8,7 @@ typealias categories = BaseCategories
 
 object BaseCategories : CategoryReferences() {
     val staff = find("staff")
+    val defender = find("defender")
     val throwing_weapon = find("throwing_weapon")
     val spear = find("spear")
     val crossbow = find("crossbow")

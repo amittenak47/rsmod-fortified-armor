@@ -7,8 +7,9 @@ public abstract class ClientScriptBuilder : ResourceTypeBuilder() {
      * Registers clientscript data to pack during the cs2-packing task.
      *
      * _**Important**: This is only invoked by the Gradle `packCache` task and is **not** executed
-     * during normal server startup. Any changes to this builder will not affect the game unless the
-     * task is manually run._
+     * during normal server startup, unless the server has to pack other cache additions (e.g., a
+     * new obj). Changes to only this builder will not affect the game unless the task is manually
+     * run._
      *
      * ### Example Usage
      *
