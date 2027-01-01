@@ -136,7 +136,8 @@ How it looks when worn
   around the player. Each floating piece has its own tilted oval, speed
   and direction. It wobbles and turns. Running makes it twice as fast and
   much wilder. Ranged armor gets metal plates on hide. All other armor
-  gets thick metal joints. Fabric runs braided threads of metal through the
+  gets thick metal joints. Unique armor like Dragon, Bandos or Masori has no
+  plates on top: its own edges turn into raised metal. Fabric runs braided threads of metal through the
   armor: along the scales of dragonhide, and straight down on robes, but never
   over the trims. A light runs through every thread at its own moment. More
   fabric adds more threads. If a piece holds different ones, the first one you
@@ -155,6 +156,8 @@ Where to change things (Ctrl+P in VS Code finds the files)
   ShardObjs.kt            Item names and descriptions
   ShardModels.kt          Icon shapes and colours
   FortifiedLook.kt        Which look armor gets: melee, ranged or mage
+  UniqueArmor.kt          Which armor gets metal along its own edges
+  EdgeSettings.kt         How much metal that is
   FortifiedOrbit.kt       Orbit loops, speed and animation numbers
   OrbitRing.kt            Each floating piece and its oval
   OrbitMotion.kt          Wobble, turns and running motion

@@ -131,6 +131,8 @@ internal class JointPlaces(armor: List<WornModel>) {
         val HIPS_Y = -125..-75
 
         /** Everything that moves with an arm, also the joints that the client turns it around. */
-        val ARMS = BodySide.entries.flatMap { it.arm }.toSet() + Joints.SHIELD + Joints.LARGE_SHIELD
+        val ARMS =
+            BodySide.entries.flatMap { it.arm }.toSet() +
+                setOf(Joints.RIGHT_HAND, Joints.SHIELD, Joints.LARGE_SHIELD)
     }
 }

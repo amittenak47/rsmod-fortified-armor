@@ -10,13 +10,33 @@ armor, even a negative one.
 
 | Highest attack bonus | Look |
 | --- | --- |
-| Melee, or no attack bonus above zero | Thick plates on shoulders, arms, hips, knees and shins |
-| Ranged | Metal plates on the joints, over hide in the colour of the armor |
+| Melee, or no attack bonus above zero | Thick plates on shoulders, arms, hips, knees and shins. Unique armor gets metal along its own edges instead |
+| Ranged | Metal plates on the joints, over hide in the colour of the armor. Unique armor gets metal along its own edges instead |
 | Magic | Each floating piece has its own tilted oval, speed and direction. It wobbles and turns. Running makes it twice as fast and much wilder |
 | No combat bonuses at all | None, it cannot be fortified |
 
 Only the head, body, legs, shield, hands and feet slots can be fortified. Defenders are excluded.
 Clothing with no attack or defence bonus cannot be fortified.
+
+## Unique armor
+
+Plain armor is what a smith makes out of any metal, and what a crafter makes out of leather and
+dragonhide. Trimmed, gilded, heraldic and god versions with the same shape are plain as well. All
+other melee and ranged armor is unique. Plates are not laid on top of it. The metal is cut out of
+the armor itself, along the edges and seams that it already has, and raised a little. The server
+works this out from the shape and the colours of each piece when it packs the game files.
+
+| Number on the piece | What turns to metal |
+| --- | --- |
+| 1 | The most important edges, like the shoulders, the knees and the rim of a helmet |
+| 2 | Wider metal, and more edges, like the elbows, the waist and the hips |
+| 3 | Wider again, and the rest, like the neck and the shins |
+
+- Emblems, spikes, trims, skin and cloth stay as they are.
+- A shield gets one even rim along its outline.
+- A halo turns to metal a third at a time.
+- The front of slayer helmets and animal heads stays free of metal.
+- The thin slope next to the metal is light metal. On enchanted plates it has the colour of the gem.
 
 ## Recipes
 
@@ -77,4 +97,4 @@ no threads on trims, such as the red cuffs and hem of dark mystic robes.
 
 A piece can hold plates and fabric of different metals. It only has one look, and the one that was
 put on first decides. Blighted ones are much darker. Enchanted ones have studs in the colour of
-their gem.
+their gem, or a thin line in that colour along the metal of unique armor.

@@ -2,12 +2,14 @@ package org.rsmod.api.type.updater.fortified.shape
 
 import org.rsmod.api.type.updater.fortified.PlateMesh
 import org.rsmod.api.type.updater.fortified.PlateShapes
+import org.rsmod.api.type.updater.fortified.edges.UniqueArmor
 import org.rsmod.game.type.obj.ArmorStyle
 import org.rsmod.game.type.obj.Wearpos
 
 /**
- * The plates on all armor. They are made from the worn models themselves, so they fit on every
- * piece without a list of armor.
+ * The plates on plain armor, and the ones that float around robes. They are made from the worn
+ * models themselves, so they fit on every piece without a list of armor. Armor with a look of its
+ * own only gets these if there is no place for metal in it. See [UniqueArmor].
  */
 internal object ArmorPlates : PlateShapes {
     private val melee =

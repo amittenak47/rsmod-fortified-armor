@@ -13,9 +13,10 @@ kotlin {
 }
 
 tasks.named<Test>("integration") {
-    // See `ReferenceShapesTest`.
-    val reference = providers.systemProperty("fortified.reference").getOrElse("")
-    systemProperty("fortified.reference", reference)
+    // See `ReferenceShapesTest` and `ReferenceEdgesTest`.
+    for (name in listOf("fortified.reference", "fortified.edges")) {
+        systemProperty(name, providers.systemProperty(name).getOrElse(""))
+    }
     testLogging.showStandardStreams = true
 }
 

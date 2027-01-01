@@ -16,19 +16,19 @@ _Recorded in the game, against a level 172 black demon. [The same film as a vide
 
 ![A turn around black dragonhide with glowing metal threads, then a fight with the King Black Dragon: a dark bow special and a fabric that bursts](docs/images/film/ranged.gif)
 
-![Torva, Masori (f) and Ancestral with 1, 2 and 3 runite plates, from behind, and with blighted plates](docs/images/looks/first-draft-top-sets.png)
+![Torva, Masori (f) and Ancestral without plates, with 1, 2 and 3 runite plates, from behind, and with blighted plates](docs/images/looks/top-sets.png)
 
-_Torva, Masori (f) and Ancestral in version 2. [There is a version 3.](#earlier-versions-of-the-look)_
+_Torva, Masori (f) and Ancestral. [They have looked different.](#earlier-versions-of-the-look)_
 
 ## How it looks
 
 The look depends on what the armor is for, and on how many plates it has.
 
-**Melee** gets thick, raised metal on the joints. The first plate covers the shoulders and knees. The others add elbows, hips, chest, back and shins.
+**Melee** armor from the anvil gets thick, raised metal on the joints. The first plate covers the shoulders and knees. The others add elbows, hips, chest, back and shins.
 
 ![Melee armor with 1, 2 and 3 plates, from the front and from behind](docs/images/looks/melee.png)
 
-**Ranged** gets solid metal plates on the joints, over hide in the colour of the armor. On the back they run in a V, so they still show next to a backpack.
+**Ranged** armor made of leather or dragonhide gets solid metal plates on the joints, over hide in the colour of the armor. On the back they run in a V, so they still show next to a backpack.
 
 ![Ranged armor with 1, 2 and 3 plates, from the front and from behind](docs/images/looks/ranged.png)
 
@@ -37,6 +37,24 @@ The look depends on what the armor is for, and on how many plates it has.
 ![Plates floating around a player in mystic robes, with 1, 2 and 3 plates](docs/images/looks/mage.gif)
 
 ![Three plates on the hat, body and legs while running](docs/images/looks/mage-running.gif)
+
+**Unique armor** like Dragon, Barrows, Bandos, Torva or Masori has a shape of its own, so nothing is laid on top of it. Its own edges turn into raised metal: the rim of a shoulder, the hem of a skirt, the edge of a knee. Each plate makes the metal wider and adds more edges. Emblems, spikes and trims stay as they are. Shields get a metal rim, and halos turn to metal a third at a time. On enchanted plates, the thin slope next to the metal has the colour of the gem.
+
+Mid gear, before and after 3 runite plates on each piece:
+
+![Dragon, Dharok, Obsidian, Karil, god dragonhide and Hueycoatl armor, each before and after](docs/images/looks/unique-mid.png)
+
+In between:
+
+![Bandos, Justiciar, Inquisitor, Armadyl, Crystal and Morrigan armor, each before and after](docs/images/looks/unique-between.png)
+
+Max gear:
+
+![Oathplate, Torva and Masori (f), each before and after](docs/images/looks/unique-max.png)
+
+Unique mage armor has the same floating plates as all other mage armor:
+
+![Ahrim, Virtus and Ancestral, each before and after](docs/images/looks/unique-mage.png)
 
 **Metal fabric** is the other choice for ranged and mage armor. Braided threads of metal, like carbon fiber, run through the armor. On dragonhide they follow the scales. On robes there are only a few, they run straight down, and the trims stay clean. Each layer of fabric adds more threads.
 
@@ -68,9 +86,11 @@ _The hat also got one._
 
 _The spikes on the Bandos shoulder are still there, underneath._
 
-**Version 3.** The plates follow the outline of the armor.
+![Torva, Masori (f) and Ancestral in version 2, with 1, 2 and 3 plates, from behind, and with blighted plates](docs/images/looks/first-draft-top-sets.png)
 
-_Being drawn now. The pictures follow._
+**Version 3.** The plates follow the outline of the armor. This is the version in the game.
+
+![Torva, Bandos and Justiciar, each next to the same armor with metal along its own edges](docs/images/looks/version-3.png)
 
 The Old School RuneScape developers put a lot of love and taste into these sets. Every ridge on Torva and every spike on Bandos is there for a reason. Version 3 leaves them alone.
 

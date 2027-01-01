@@ -414,7 +414,7 @@ class PlateModelsTest {
     private fun encode(armor: List<UnpackedObjType>, shapes: PlateShapes) {
         val context = EncoderContext.client(emptySet(), emptySet(), emptySet())
         val objs = armor.associateBy { it.id }
-        FortifiedObjPacker.encodeAll(directory, objs, context, emptySet(), shapes)
+        FortifiedObjPacker.encodeAll(directory, objs, context, emptySet(), shapes, hasEdges = false)
     }
 
     private fun model(id: Int): WornModel =

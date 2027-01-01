@@ -11,6 +11,9 @@ internal object Joints {
     const val CHEST = 59
     const val SHIELD = 194
 
+    /** Moves in the same way as the right hand. Armor itself does not use it. */
+    const val RIGHT_HAND = 200
+
     /** Some shields have a joint of their own. Plates do not use it, but have to avoid it. */
     const val LARGE_SHIELD = 161
 }

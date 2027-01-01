@@ -386,7 +386,7 @@ class RealMetalFabricTest {
         val all: List<Worn> =
             Cache.open(cachePath).use { cache ->
                 val copies = FortifiedObjPacker.create(ObjTypeDecoder.decodeAll(cache))
-                val types = PlateModels(cache, ArmorPlates, ids).addTo(copies)
+                val types = PlateModels(cache, ArmorPlates, ids, hasEdges = true).addTo(copies)
                 copies.zip(types).flatMap { (copy, type) ->
                     listOfNotNull(
                         worn(

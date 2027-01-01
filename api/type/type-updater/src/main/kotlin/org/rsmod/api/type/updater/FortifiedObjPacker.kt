@@ -35,7 +35,7 @@ public object FortifiedObjPacker {
         ctx: EncoderContext,
         reservedModels: Set<Int> = emptySet(),
     ) {
-        encodeAll(js5CachePath, objs, ctx, reservedModels, ArmorPlates)
+        encodeAll(js5CachePath, objs, ctx, reservedModels, ArmorPlates, hasEdges = true)
     }
 
     internal fun encodeAll(
@@ -44,10 +44,11 @@ public object FortifiedObjPacker {
         ctx: EncoderContext,
         reservedModels: Set<Int>,
         shapes: PlateShapes,
+        hasEdges: Boolean,
     ) {
         val ids = ModelIds(reservedModels)
         Cache.open(js5CachePath).use { cache ->
-            val copies = PlateModels(cache, shapes, ids).addTo(create(objs))
+            val copies = PlateModels(cache, shapes, ids, hasEdges).addTo(create(objs))
             ObjTypeEncoder.encodeAll(cache, createNormalArmor(objs) + copies, ctx)
             PlateTextures.encodeAll(cache)
         }

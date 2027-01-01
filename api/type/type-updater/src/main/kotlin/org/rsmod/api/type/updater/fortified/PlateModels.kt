@@ -5,6 +5,8 @@ import org.openrs2.buffer.use
 import org.openrs2.cache.Cache
 import org.rsmod.api.cache.Js5Archives
 import org.rsmod.api.cache.util.readOrNull
+import org.rsmod.api.type.updater.fortified.edges.FinishedArmor
+import org.rsmod.api.type.updater.fortified.edges.UniqueArmor
 import org.rsmod.api.type.updater.fortified.fabric.ClothColours
 import org.rsmod.api.type.updater.fortified.fabric.MetalFabric
 import org.rsmod.game.type.obj.ArmorStyle
@@ -19,11 +21,18 @@ import org.rsmod.game.type.obj.Wearpos
  * one if there is a second one. Most armor uses one or two, so the plates can have a model of their
  * own. If there is no place left then they become a part of the third model. The client does not
  * draw a player at all if any of these models are missing from its cache.
+ *
+ * Armor with a look of its own has solid plates in another way: its metal is cut out of the armor
+ * itself, and the result replaces all of its models. Without a place for metal it gets plates on
+ * top like all other armor. See [UniqueArmor].
+ *
+ * @param hasEdges if unique armor is made like that. Otherwise it has plates on top as well.
  */
 internal class PlateModels(
     private val cache: Cache,
     private val shapes: PlateShapes,
     private val ids: ModelIds,
+    private val hasEdges: Boolean,
 ) {
     /** A copy of [armor] with [plates]. */
     class Copy(
@@ -50,6 +59,7 @@ internal class PlateModels(
     private class Result(
         val models: Map<Int, WornModel>,
         val meshes: Map<Key, PlateMesh?>,
+        val finished: Map<Key, WornModel>,
         val places: JointPlaces,
     ) {
         private val fabric = MetalFabric(places)
@@ -115,18 +125,51 @@ internal class PlateModels(
 
         // Pieces remember what was measured, so each one stays on the same thread.
         val pieces = keys.groupBy { it.worn.models to it.worn.height }.entries.toList()
+        val armor =
+            pieces.associate { (worn, _) ->
+                val (modelIds, height) = worn
+                worn to modelIds.map { models.getValue(it).movedBy(height) }
+            }
+        val places = JointPlaces(armor.values.flatten())
+        val finished =
+            if (hasEdges) finish(copies.map { it.armor }.distinct(), solid, models, places)
+            else emptyMap()
         val meshes =
             pieces.inParallel { (worn, pieceKeys) ->
-                val (modelIds, height) = worn
-                val piece = WornPiece(modelIds.map { models.getValue(it).movedBy(height) })
-                pieceKeys.filter { it in solid }.map { it to createMesh(it, piece) }
+                val piece = WornPiece(armor.getValue(worn))
+                pieceKeys
+                    .filter { it in solid && it !in finished }
+                    .map { it to createMesh(it, piece) }
             }
-        val armor =
-            pieces.flatMap { (worn, _) ->
-                val (modelIds, height) = worn
-                modelIds.map { models.getValue(it).movedBy(height) }
+        return Result(models, meshes.flatten().toMap(), finished, places)
+    }
+
+    /** Returns the models for all [keys] that have metal edges. */
+    private fun finish(
+        armor: List<UnpackedObjType>,
+        keys: Set<Key>,
+        models: Map<Int, WornModel>,
+        places: JointPlaces,
+    ): Map<Key, WornModel> {
+        val unique = UniqueArmor(armor)
+        val pieces = keys.groupBy { it.copy(plates = 0) }.entries.toList()
+        return pieces
+            .inParallel { (key, pieceKeys) ->
+                val own = key.worn.models.associateWith(models::getValue)
+                if (!unique.isUnique(key.style, own)) return@inParallel emptyList()
+                val finished =
+                    FinishedArmor.create(
+                        armor = WornModel.merge(own.values.toList()).movedBy(key.worn.height),
+                        wearpos = key.wearpos,
+                        style = key.style,
+                        hint = unique.hint(key.worn.models),
+                        counts = pieceKeys.minOf { it.plates }..pieceKeys.maxOf { it.plates },
+                        places = places,
+                    )
+                pieceKeys.sortedBy { it.plates }.zip(finished.orEmpty())
             }
-        return Result(models, meshes.flatten().toMap(), JointPlaces(armor))
+            .flatten()
+            .toMap()
     }
 
     private fun createMesh(key: Key, piece: WornPiece): PlateMesh? {
@@ -180,11 +223,17 @@ internal class PlateModels(
         )
 
     private fun encode(copy: Copy, worn: Worn, colours: ArmorColours, result: Result): Places? {
+        val key = key(copy, worn)
+        val finished = if (copy.isWoven) null else result.finished[key]
+        if (finished != null) {
+            val model = Place.New(encode(finished.movedBy(-worn.height)))
+            return Places(worn.sex, listOf(model) + List(LAST_PLACE) { null })
+        }
         val inPlace =
             if (copy.isWoven) {
-                result.threads(copy, key(copy, worn), colours)
+                result.threads(copy, key, colours)
             } else {
-                result.meshes.getValue(key(copy, worn))?.let { mesh ->
+                result.meshes.getValue(key)?.let { mesh ->
                     result.places.separate(mesh.toModel(colours), result.inPlace(worn))
                 }
             }
