@@ -2,7 +2,6 @@
 
 package org.rsmod.content.skills.smithing
 
-import java.util.Random
 import kotlin.math.abs
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -10,6 +9,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rsmod.api.player.bonus.Fortification
 import org.rsmod.api.player.bonus.FortifiedArmor
+import org.rsmod.api.random.DefaultGameRandom
+import org.rsmod.api.random.GameRandom
 import org.rsmod.api.testing.factory.invFactory
 import org.rsmod.content.skills.smithing.ArmorFortifying.Result
 import org.rsmod.game.inv.InvObj
@@ -206,7 +207,7 @@ class ArmorFortifyingTest {
         worn[Wearpos.Torso.slot] = FortifiedArmor.withFortifications(armor, plates)
         val broken =
             List(3) {
-                val shattered = ArmorFortifying.rollShatter(worn, false, TestRandom())
+                val shattered = ArmorFortifying.rollShatter(worn, false, TestRolls())
                 checkNotNull(shattered).also { worn[Wearpos.Torso.slot] = it.armor }
             }
         assertEquals(plates.reversed(), broken.map { it.broken })
@@ -225,7 +226,7 @@ class ArmorFortifyingTest {
         val armor = InvObj(TestGame.OTHER_RANGED, 1)
         worn[Wearpos.Torso.slot] = FortifiedArmor.withFortifications(armor, plates)
         repeat(2) {
-            val shattered = checkNotNull(ArmorFortifying.rollShatter(worn, false, TestRandom()))
+            val shattered = checkNotNull(ArmorFortifying.rollShatter(worn, false, TestRolls()))
             worn[Wearpos.Torso.slot] = shattered.armor
         }
         // Outside the Wilderness the fabric is skipped, and it moves to the first place.
@@ -256,7 +257,7 @@ class ArmorFortifyingTest {
         // An amulet can have charges in the same place, and those must not be touched.
         val worn = worn(Wearpos.Torso to emptyList())
         worn[Wearpos.Front.slot] = InvObj(TestGame.AMULET, 1, vars = -1)
-        assertNull(ArmorFortifying.rollShatter(worn, false, TestRandom()))
+        assertNull(ArmorFortifying.rollShatter(worn, false, TestRolls()))
     }
 
     private fun fortify(armor: InvObj, wearpos: Wearpos, plate: Fortification): Result.Fortified =
@@ -279,11 +280,5 @@ class ArmorFortifyingTest {
         return worn
     }
 
-    private fun seeded(): TestRandom {
-        val random = Random(1)
-        return TestRandom().apply {
-            next = random::nextInt
-            nextDouble = random::nextDouble
-        }
-    }
+    private fun seeded(): GameRandom = DefaultGameRandom(seed = 1)
 }

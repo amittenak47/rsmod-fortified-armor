@@ -139,7 +139,7 @@ import org.rsmod.routefinder.collision.CollisionFlagMap
  * the worn equipment tab) is filled in by hand here.
  */
 internal class TestGame {
-    val random = TestRandom()
+    val random = TestRolls()
     val client = RecordingClient()
 
     private val injector: Injector = Guice.createInjector(TestModule(random))
@@ -336,6 +336,63 @@ internal class TestGame {
         val field: Field = target.javaClass.getDeclaredField(name)
         field.isAccessible = true
         field.set(target, value)
+    }
+
+    private class TestModule(private val random: GameRandom) : AbstractModule() {
+        @Suppress("UNCHECKED_CAST")
+        override fun configure() {
+            val enumTypes =
+                EnumTypeList(mapOf(WORN_TAB_ENUM to wornTabEnum() as UnpackedEnumType<Any, Any>))
+            bind(EventBus::class.java).`in`(Scopes.SINGLETON)
+            bind(MagicSpellRegistry::class.java).`in`(Scopes.SINGLETON)
+            bind(ComboRuneRepository::class.java).`in`(Scopes.SINGLETON)
+            bind(CompactRuneRepository::class.java).`in`(Scopes.SINGLETON)
+            bind(FakeRuneRepository::class.java).`in`(Scopes.SINGLETON)
+            bind(StaffSubstituteRepository::class.java).`in`(Scopes.SINGLETON)
+            bind(RuneSubstituteRepository::class.java).`in`(Scopes.SINGLETON)
+            bind(UnlimitedRuneRepository::class.java).`in`(Scopes.SINGLETON)
+            bind(ZoneUpdateMap::class.java).`in`(Scopes.SINGLETON)
+            bind(ProjAnimTypeList::class.java).toInstance(ProjAnimTypeList(mutableMapOf()))
+            bind(GameRandom::class.java).toInstance(random)
+            bind(NpcList::class.java).toInstance(NpcList())
+            bind(PlayerList::class.java).toInstance(PlayerList())
+            bind(CollisionFlagMap::class.java).toInstance(CollisionFlagMap())
+            bind(ObjTypeList::class.java).toInstance(objTypes)
+            bind(ComponentTypeList::class.java).toInstance(componentTypes)
+            bind(InterfaceTypeList::class.java)
+                .toInstance(InterfaceTypeList.from(componentTypes.values))
+            bind(EnumTypeMapResolver::class.java).toInstance(EnumTypeMapResolver(enumTypes))
+            bind(InvTypeList::class.java).toInstance(InvTypeList(mutableMapOf()))
+            bind(LocTypeList::class.java).toInstance(LocTypeList(mutableMapOf()))
+            bind(NpcTypeList::class.java).toInstance(NpcTypeList(emptyMap()))
+            bind(SeqTypeList::class.java).toInstance(SeqTypeList(mutableMapOf()))
+            bind(MarketPrices::class.java)
+                .toInstance(
+                    object : MarketPrices {
+                        override fun get(type: UnpackedObjType): Int? = null
+                    }
+                )
+            bind(InstantPlayerHitProcessor::class.java).toInstance(DamageOnlyPlayerHitProcessor())
+            // These are not used by anything in the tests.
+            bindUnused(AreaChecker::class.java)
+            bindUnused(TextAlignment::class.java)
+            bind(VarpTypeList::class.java).toInstance(VarpTypeList(mutableMapOf()))
+            bind(VarBitTypeList::class.java).toInstance(VarBitTypeList(mutableMapOf()))
+            bindUnused(LocInteractions::class.java)
+            bindUnused(NpcInteractions::class.java)
+            bindUnused(PlayerInteractions::class.java)
+            bindUnused(HeldInteractions::class.java)
+            bind(XpModifiers::class.java).toInstance(XpModifiers(emptySet()))
+            bindUnused(MusicPlayer::class.java)
+        }
+
+        /** Creates the object without calling its constructor, so that it needs nothing else. */
+        private fun <T : Any> bindUnused(type: Class<T>) {
+            val unsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe")
+            unsafe.isAccessible = true
+            val allocate = unsafe.type.getMethod("allocateInstance", Class::class.java)
+            bind(type).toInstance(type.cast(allocate.invoke(unsafe.get(null), type)))
+        }
     }
 
     companion object {
@@ -592,63 +649,6 @@ internal class TestGame {
             FortifiedObjs.load(objTypes.values + FortifiedObjPacker.createCopies(objTypes))
         }
     }
-
-    private class TestModule(private val random: GameRandom) : AbstractModule() {
-        @Suppress("UNCHECKED_CAST")
-        override fun configure() {
-            val enumTypes =
-                EnumTypeList(mapOf(WORN_TAB_ENUM to wornTabEnum() as UnpackedEnumType<Any, Any>))
-            bind(EventBus::class.java).`in`(Scopes.SINGLETON)
-            bind(MagicSpellRegistry::class.java).`in`(Scopes.SINGLETON)
-            bind(ComboRuneRepository::class.java).`in`(Scopes.SINGLETON)
-            bind(CompactRuneRepository::class.java).`in`(Scopes.SINGLETON)
-            bind(FakeRuneRepository::class.java).`in`(Scopes.SINGLETON)
-            bind(StaffSubstituteRepository::class.java).`in`(Scopes.SINGLETON)
-            bind(RuneSubstituteRepository::class.java).`in`(Scopes.SINGLETON)
-            bind(UnlimitedRuneRepository::class.java).`in`(Scopes.SINGLETON)
-            bind(ZoneUpdateMap::class.java).`in`(Scopes.SINGLETON)
-            bind(ProjAnimTypeList::class.java).toInstance(ProjAnimTypeList(mutableMapOf()))
-            bind(GameRandom::class.java).toInstance(random)
-            bind(NpcList::class.java).toInstance(NpcList())
-            bind(PlayerList::class.java).toInstance(PlayerList())
-            bind(CollisionFlagMap::class.java).toInstance(CollisionFlagMap())
-            bind(ObjTypeList::class.java).toInstance(objTypes)
-            bind(ComponentTypeList::class.java).toInstance(componentTypes)
-            bind(InterfaceTypeList::class.java)
-                .toInstance(InterfaceTypeList.from(componentTypes.values))
-            bind(EnumTypeMapResolver::class.java).toInstance(EnumTypeMapResolver(enumTypes))
-            bind(InvTypeList::class.java).toInstance(InvTypeList(mutableMapOf()))
-            bind(LocTypeList::class.java).toInstance(LocTypeList(mutableMapOf()))
-            bind(NpcTypeList::class.java).toInstance(NpcTypeList(emptyMap()))
-            bind(SeqTypeList::class.java).toInstance(SeqTypeList(mutableMapOf()))
-            bind(MarketPrices::class.java)
-                .toInstance(
-                    object : MarketPrices {
-                        override fun get(type: UnpackedObjType): Int? = null
-                    }
-                )
-            bind(InstantPlayerHitProcessor::class.java).toInstance(DamageOnlyPlayerHitProcessor())
-            // These are not used by anything in the tests.
-            bindUnused(AreaChecker::class.java)
-            bindUnused(TextAlignment::class.java)
-            bind(VarpTypeList::class.java).toInstance(VarpTypeList(mutableMapOf()))
-            bind(VarBitTypeList::class.java).toInstance(VarBitTypeList(mutableMapOf()))
-            bindUnused(LocInteractions::class.java)
-            bindUnused(NpcInteractions::class.java)
-            bindUnused(PlayerInteractions::class.java)
-            bindUnused(HeldInteractions::class.java)
-            bind(XpModifiers::class.java).toInstance(XpModifiers(emptySet()))
-            bindUnused(MusicPlayer::class.java)
-        }
-
-        /** Creates the object without calling its constructor, so that it needs nothing else. */
-        private fun <T : Any> bindUnused(type: Class<T>) {
-            val unsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe")
-            unsafe.isAccessible = true
-            val allocate = unsafe.type.getMethod("allocateInstance", Class::class.java)
-            bind(type).toInstance(type.cast(allocate.invoke(unsafe.get(null), type)))
-        }
-    }
 }
 
 internal object TestObjs : ObjReferences() {
@@ -662,7 +662,7 @@ internal object TestObjs : ObjReferences() {
 }
 
 /** Returns whatever the test asks for, and `0` by default. */
-internal class TestRandom : GameRandom {
+internal class TestRolls : GameRandom {
     var next: (maxExclusive: Int) -> Int = { 0 }
 
     var nextDouble: () -> Double = { 0.0 }

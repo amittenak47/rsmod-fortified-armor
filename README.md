@@ -119,7 +119,7 @@ Shards are magically volatile. Normal armor is one solid piece of metal and can'
 
 ![Walkthrough: bars become shards and armor plates on an anvil, the shards go into the plates, and the plates are enchanted and put on worn armor](docs/images/plates/walkthrough.gif)
 
-_This is a recording of [fortified-plates.html](fortified-plates.html), a page with a small copy of the rules and a viewer for all the looks. It is not game footage. To click through it, download that file and open it in a browser._
+_This is a recording of [fortified-plates.html](fortified-plates.html), a page with a small copy of the rules, a viewer for all the looks, and a walking character that wears the plates and gets hit. It is not game footage. To click through it, download that file and open it in a browser._
 
 ## Try it in the game
 
