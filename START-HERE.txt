@@ -44,11 +44,12 @@ How fortified plates work
   3. Optional: use a chisel on a cut gem to get 4 studs. Then cast the
      enchant spell of that gem on the plate. This takes 4 studs and a few
      more runes than the spell normally does.
-  4. Right-click a piece of armor and pick "Fortify". This works in the
-     worn equipment tab, on the equipment stats screen and in the
-     inventory. If several kinds fit, a menu asks which one to use.
-     You can also click the plate, open the worn equipment tab and click the
-     armor. F4 opens that tab with the default keys.
+  4. Click the plate in your inventory. It goes on the best armor that you
+     are wearing: the piece with the most defence of its own that still has
+     room. Once that is full, the next click goes on the next best piece.
+     To choose the piece yourself, right-click the armor and pick "Fortify".
+     This works in the worn equipment tab, on the equipment stats screen and
+     in the inventory. If several kinds fit, a menu asks which one to use.
   5. To get a plate back, right-click the armor and pick "Unfortify". If a
      piece holds both plates and fabric, the kind that was put on first comes
      off, starting with the last one of that kind. It needs a free inventory
@@ -93,8 +94,9 @@ Rules for both
   and clothing without attack or defence bonuses can't be fortified.
 
   After putting one on or taking one off, the next one has to wait 2 game
-  ticks (1.2 seconds). The player's next attack also comes 2 ticks later,
-  like after eating.
+  ticks (1.2 seconds). Like drinking a potion, this never delays an attack.
+  If you click the plate or pick "Fortify" or "Unfortify", you also keep
+  fighting the same target.
 
   You can have 3 fortified pieces on at a time. Nothing can be put on a
   fourth worn piece. Armor in the inventory does not count for that. If you

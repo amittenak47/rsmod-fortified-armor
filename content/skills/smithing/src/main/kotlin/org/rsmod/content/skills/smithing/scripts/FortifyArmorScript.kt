@@ -15,11 +15,11 @@ import org.rsmod.api.player.output.UpdateInventory.resendSlot
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.runClientScript
 import org.rsmod.api.player.output.soundSynth
+import org.rsmod.api.player.output.spam
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.protect.ProtectedAccessLauncher
-import org.rsmod.api.player.protect.clearPendingAction
 import org.rsmod.api.player.ui.IfOverlayButtonT
-import org.rsmod.api.player.ui.WornTabIcon
+import org.rsmod.api.player.ui.ifClose
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.random.GameRandom
@@ -28,6 +28,7 @@ import org.rsmod.api.script.advanced.onWearposChange
 import org.rsmod.api.script.onEvent
 import org.rsmod.api.script.onIfOpen
 import org.rsmod.api.script.onIfOverlayButtonT
+import org.rsmod.api.script.onOpHeld1
 import org.rsmod.api.script.onOpHeldU
 import org.rsmod.api.script.onPlayerLogin
 import org.rsmod.api.script.onPlayerSoftTimer
@@ -62,10 +63,10 @@ import org.rsmod.plugin.scripts.ScriptContext
  * chance for attacks to break them off again.
  *
  * There are three ways to put one on:
+ * - The option `Fortify` of the plate itself, which is what a normal click on it does. It goes on
+ *   the best armor that the player wears, so nothing else has to be clicked or opened in a fight.
  * - The option `Fortify` of armor that is worn or in the inventory.
  * - Using the plate on armor in the inventory or in the worn equipment tab.
- * - Using the plate on the icon of the worn equipment tab, and then clicking on the armor. The
- *   client drops the selected obj when the icon is clicked, so the server has to remember it.
  */
 class FortifyArmorScript
 @Inject
@@ -87,25 +88,19 @@ constructor(
         for ((wearpos, component) in wornComponents) {
             onIfOverlayButtonT(components.inv_items, component) { useOnWorn(wearpos) }
         }
-        for (icon in WornTabIcon.all) {
-            onIfOverlayButtonT(components.inv_items, icon) { useOnWornTabIcon() }
-        }
         for (reinforcement in Reinforcement.entries) {
             for (obj in reinforcement.kinds) {
+                onOpHeld1(obj) { fortifyBest(it.type, it.slot) }
                 onOpHeldU(obj) { useOnHeld(it.first, it.firstSlot, it.secondSlot) }
             }
         }
         onProtectedEvent<FortifyEvents.Fortify>(0) { fortify(it.inventory, it.slot) }
-        onProtectedEvent<FortifyEvents.FortifyWithPicked>(0) { useOn(it.inventory, it.slot) }
         onProtectedEvent<FortifyEvents.Unfortify>(0) { player.takeOffPlate(it.inventory, it.slot) }
         onIfOpen(interfaces.wornitems) { player.openWornTab() }
         onWearposChange { player.changeWorn(wearpos) }
         onEvent<PlayerAttackedEvent> { player.rollShatter() }
         onPlayerLogin { player.softTimer(smithing_timers.wilderness_check, cycles = 1) }
-        onPlayerSoftTimer(smithing_timers.wilderness_check) {
-            player.checkWilderness()
-            player.checkPickedPlate()
-        }
+        onPlayerSoftTimer(smithing_timers.wilderness_check) { player.checkWilderness() }
     }
 
     private fun loadWornComponents(): Map<Wearpos, ComponentType> {
@@ -120,7 +115,6 @@ constructor(
             val options = wornOptions.filter { componentTypes[component].hasEvent(it) }
             ifSetEvents(component, -1..-1, *options.toTypedArray(), IfEvent.Target)
         }
-        WornTabIcon.setEvents(this)
         FortifiedArmor.fortifiedWearpos(worn).forEach { showFortifications(it) }
     }
 
@@ -232,8 +226,7 @@ constructor(
         if (player.isDelayed) {
             return resendSlot(player.inv, 0)
         }
-        player.clearPendingAction(eventBus)
-        player.resetFaceEntity()
+        player.ifClose(eventBus)
         if (player.isAccessProtected) {
             resendSlot(player.inv, 0)
             return
@@ -241,57 +234,40 @@ constructor(
         protectedAccess.launch(player) { useOn(selectedObj, selectedSlot, worn, wearpos.slot) }
     }
 
-    /** Opens the tab like a normal click on the icon does, and remembers the plate. */
-    private fun IfOverlayButtonT.useOnWornTabIcon() {
-        WornTabIcon.openTab(player)
-        player.dropPickedPlate()
-        val selectedObj = this.selectedObj ?: return
-        val isPlate = Reinforcement.of(selectedObj) != null
-        if (!isPlate || !player.inv[selectedSlot].isType(selectedObj)) {
+    /** Puts the [plate] on the best armor that the player wears and that still has room for it. */
+    private fun ProtectedAccess.fortifyBest(plate: UnpackedObjType, plateSlot: Int) {
+        val results =
+            ArmorFortifying.bestFirst(worn) { objTypes[it] }
+                .associateWith { tryOn(plate, worn, it.slot) }
+        // If it only fits on armor with another fabric on it, the player is told which one that is.
+        val best =
+            results.keys.firstOrNull { results[it] is ArmorFortifying.Result.Fortified }
+                ?: results.keys.firstOrNull { results[it] is ArmorFortifying.Result.OtherFabric }
+        if (best != null) {
+            useOn(plate, plateSlot, worn, best.slot)
             return
         }
-        player.pickedPlateSlot = selectedSlot
-        player.pickedPlateDelay = player.currentMapClock + CYCLES_PER_PICK
-        player.showClickOption(FortifiedObjs.FORTIFY)
-        player.mes("Click on the armor to put your ${selectedObj.name} on.")
-    }
+        val reasons = results.values
+        val isFull = reasons.any { it is ArmorFortifying.Result.Full }
+        val isTooMany = reasons.any { it is ArmorFortifying.Result.TooManyPieces }
+        val isWrongFabric = reasons.any { it is ArmorFortifying.Result.WrongFabric }
+        mes(
+            when {
+                // A plate could still fit on the other pieces.
+                isFull && isWrongFabric && !isTooMany ->
+                    "The armor that matches this fabric can't hold any more."
 
-    private fun Player.checkPickedPlate() {
-        if (pickedPlateSlot != -1 && pickedPlateDelay <= currentMapClock) {
-            dropPickedPlate()
-        }
-    }
+                isFull || isTooMany ->
+                    "Your armor can't hold any more. You can have ${FortifiedArmor.MAX_PIECES} " +
+                        "fortified pieces on, with ${FortifiedArmor.MAX_FORTIFICATIONS} on each."
 
-    private fun Player.dropPickedPlate() {
-        if (pickedPlateSlot == -1) {
-            return
-        }
-        pickedPlateSlot = -1
-        pickedPlateDelay = -1
-        showClickOption(REMOVE)
-    }
+                isWrongFabric ->
+                    "This fabric doesn't match any armor you're wearing. " +
+                        "It's made of ${Reinforcement.of(plate)?.material?.displayName}."
 
-    /** Changes what a normal click on worn armor says that it does. */
-    private fun Player.showClickOption(option: String) {
-        for (wearpos in FortifiedArmor.armorWearpos) {
-            val armor = worn[wearpos.slot] ?: continue
-            val component = wornComponents[wearpos] ?: continue
-            if (FortifiedObjs.isArmor(objTypes[armor])) {
-                runClientScript(PlateClientScripts.REMOVE_OPTION, component.packed, option)
+                else -> "You aren't wearing any armor that you can fortify."
             }
-        }
-    }
-
-    /** Puts on the plate that was used on the icon of the worn equipment tab. */
-    private fun ProtectedAccess.useOn(target: Inventory, slot: Int) {
-        val plateSlot = player.pickedPlateSlot
-        player.dropPickedPlate()
-        val plate = inv[plateSlot]?.let { objTypes[it] }
-        if (plate == null || Reinforcement.of(plate) == null) {
-            mes("You don't have that plate anymore.")
-            return
-        }
-        useOn(plate, plateSlot, target, slot)
+        )
     }
 
     private fun ProtectedAccess.useOnHeld(plate: UnpackedObjType, plateSlot: Int, slot: Int) {
@@ -466,22 +442,20 @@ constructor(
     }
 
     /**
-     * It takes a moment to fit a plate, so spare ones can't all be put on at once in a fight. It
-     * also holds up the next attack for as long, in the same way as eating something does.
+     * It takes a moment to fit a plate, so spare ones can't all be put on at once in a fight. The
+     * next attack does not have to wait for it, in the same way as after drinking a potion.
      */
     private fun Player.isStillFitting(): Boolean {
         if (plateDelay <= currentMapClock) {
             return false
         }
-        mes("You're still busy with the last one.")
+        spam("You're still busy with the last one.")
         return true
     }
 
     private fun Player.changePlates(target: Inventory, slot: Int, armor: InvObj) {
         target[slot] = armor
         plateDelay = currentMapClock + ShardRecipe.CYCLES_PER_FITTING
-        val nextAttack = maxOf(attackHoldDelay, actionDelay, currentMapClock)
-        attackHoldDelay = nextAttack + ShardRecipe.CYCLES_PER_FITTING
         val wearpos = Wearpos[slot]
         if (target === worn && wearpos != null) {
             rebuildAppearance()
@@ -496,12 +470,6 @@ constructor(
         const val NORMAL_COLOUR = 0x00ff00
         const val ENCHANTED_COLOUR = 0x00ffff
         const val IGNORED_COLOUR = 0x9f9f9f
-
-        /** What a click on worn armor does when there is no plate waiting to be put on. */
-        const val REMOVE = "Remove"
-
-        /** How long a plate that was used on the icon of the worn equipment tab is remembered. */
-        const val CYCLES_PER_PICK = 25
 
         /** The number of objs that fit in the menu, and the key of the word `Choose` in it. */
         const val MAX_CHOICES = 10

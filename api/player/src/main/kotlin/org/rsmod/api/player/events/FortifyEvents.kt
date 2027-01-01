@@ -17,8 +17,4 @@ public sealed class FortifyEvents(public val inventory: Inventory, public val sl
 
     /** The option to take one off. */
     public class Unfortify(inventory: Inventory, slot: Int) : FortifyEvents(inventory, slot)
-
-    /** Worn armor was clicked after a plate was used on the icon of the worn equipment tab. */
-    public class FortifyWithPicked(inventory: Inventory, slot: Int) :
-        FortifyEvents(inventory, slot)
 }

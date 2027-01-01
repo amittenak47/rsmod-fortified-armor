@@ -19,11 +19,6 @@ object BaseComponents : ComponentReferences() {
     val toplevel_target_stat_boosts_hud =
         find("toplevel_osrs_stretch:stat_boosts_hud", 6917295404844201160)
     val toplevel_target_popout = find("toplevel_osrs_stretch:popout", 4430295738042177582)
-    /** The icon of the worn equipment tab in each of the three client layouts. */
-    val toplevel_osrs_stretch_stone4 = find("toplevel_osrs_stretch:stone4", 3826555936407378608)
-    val toplevel_pre_eoc_stone4 = find("toplevel_pre_eoc:stone4")
-    val toplevel_stone4 = find("toplevel:stone4")
-
     val toplevel_target_side0 = find("toplevel_osrs_stretch:side0", 3182435415241880445)
     val toplevel_target_side1 = find("toplevel_osrs_stretch:side1", 3182435415241880446)
     val toplevel_target_side2 = find("toplevel_osrs_stretch:side2", 3182435415241880447)

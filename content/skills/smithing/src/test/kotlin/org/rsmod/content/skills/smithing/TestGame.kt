@@ -7,6 +7,7 @@ import com.google.inject.Guice
 import com.google.inject.Injector
 import com.google.inject.Scopes
 import java.lang.reflect.Field
+import net.rsprot.protocol.game.incoming.buttons.If3Button
 import net.rsprot.protocol.game.incoming.buttons.IfButtonT
 import net.rsprot.protocol.game.incoming.resumed.ResumePauseButton
 import net.rsprot.protocol.game.outgoing.misc.player.MessageGame
@@ -36,16 +37,17 @@ import org.rsmod.api.config.refs.stats
 import org.rsmod.api.config.refs.varbits
 import org.rsmod.api.config.refs.varps
 import org.rsmod.api.game.process.player.PlayerQueueProcessor
+import org.rsmod.api.inv.HeldOpScript
 import org.rsmod.api.inv.HeldUOpScript
 import org.rsmod.api.invtx.InvTransactionsScript
 import org.rsmod.api.market.MarketPrices
+import org.rsmod.api.net.rsprot.handlers.If3ButtonHandler
 import org.rsmod.api.net.rsprot.handlers.IfButtonTHandler
 import org.rsmod.api.net.rsprot.handlers.ResumePauseButtonHandler
 import org.rsmod.api.player.dialogue.align.TextAlignment
 import org.rsmod.api.player.events.PlayerTimerEvent
 import org.rsmod.api.player.hit.processor.DamageOnlyPlayerHitProcessor
 import org.rsmod.api.player.hit.processor.InstantPlayerHitProcessor
-import org.rsmod.api.player.interact.HeldInteractions
 import org.rsmod.api.player.interact.LocInteractions
 import org.rsmod.api.player.interact.LocUInteractions
 import org.rsmod.api.player.interact.NpcInteractions
@@ -156,6 +158,7 @@ internal class TestGame {
         val scripts: List<Class<out PluginScript>> =
             listOf(
                 InvTransactionsScript::class.java,
+                HeldOpScript::class.java,
                 HeldUOpScript::class.java,
                 ShardScript::class.java,
                 EnchantPlateScript::class.java,
@@ -190,11 +193,24 @@ internal class TestGame {
         player.ifSetEvents(
             components.inv_items,
             player.inv.indices,
+            IfEvent.Op2,
             IfEvent.TgtCom,
             IfEvent.TgtInv,
             IfEvent.TgtLoc,
             IfEvent.Target,
         )
+    }
+
+    /**
+     * Clicks on the obj in [slot] of the inventory, which picks its first option.
+     *
+     * @param wait how long to wait first. By default there is enough time to fit the last plate.
+     */
+    fun clickHeld(slot: Int, wait: Int = ShardRecipe.CYCLES_PER_FITTING) {
+        cycle(wait)
+        val obj = player.inv[slot]?.id ?: -1
+        val message = If3Button(CombinedId(invItems.packed), slot, obj, op = 2)
+        get(If3ButtonHandler::class.java).handle(player, message)
     }
 
     /**
@@ -381,7 +397,6 @@ internal class TestGame {
             bindUnused(LocInteractions::class.java)
             bindUnused(NpcInteractions::class.java)
             bindUnused(PlayerInteractions::class.java)
-            bindUnused(HeldInteractions::class.java)
             bind(XpModifiers::class.java).toInstance(XpModifiers(emptySet()))
             bindUnused(MusicPlayer::class.java)
         }
@@ -397,6 +412,10 @@ internal class TestGame {
 
     companion object {
         const val PLATEBODY: Int = 1127
+        const val PLATELEGS: Int = 1079
+        const val KITESHIELD: Int = 1201
+        const val FULL_HELM: Int = 1163
+        const val BOOTS: Int = 4131
         const val DEFENDER: Int = 8850
         const val AMULET: Int = 1704
         const val STAFF_OF_FIRE: Int = 1387
@@ -535,6 +554,10 @@ internal class TestGame {
                     create(CLOTHING, wearpos = Wearpos.Torso) +
                     stackable.map { create(it.id, stackable = true) } +
                     create(PLATEBODY, wearpos = Wearpos.Torso, bonus = SLASH_DEFENCE) +
+                    create(PLATELEGS, wearpos = Wearpos.Legs, bonus = SLASH_DEFENCE, amount = 50) +
+                    create(KITESHIELD, Wearpos.LeftHand, bonus = SLASH_DEFENCE, amount = 30) +
+                    create(FULL_HELM, wearpos = Wearpos.Hat, bonus = SLASH_DEFENCE, amount = 30) +
+                    create(BOOTS, wearpos = Wearpos.Feet, bonus = SLASH_DEFENCE, amount = 5) +
                     create(
                         DEFENDER,
                         wearpos = Wearpos.LeftHand,
@@ -552,17 +575,19 @@ internal class TestGame {
         /** @param bonus the param of the attack or defence bonus that it gives, if any. */
         private fun create(
             id: Int,
-            stackable: Boolean = false,
             wearpos: Wearpos? = null,
+            stackable: Boolean = false,
             category: Int = -1,
             bonus: Int? = null,
+            amount: Int = 10,
             name: String? = null,
         ): UnpackedObjType {
             val internal = TestSymbols.objs.entries.first { it.value == id }.key
             return objTypeFactory.create(id) {
                 this.internal = internal
                 this.name = name ?: internal
-                this.paramMap = bonus?.let { ParamMap(mapOf(it to 10), mapOf(it to 10)) }
+                this.paramMap = bonus?.let { ParamMap(mapOf(it to amount), mapOf(it to amount)) }
+                this.iop[0] = builtOptions[internal]
                 this.stackable = stackable
                 this.wearpos1 = wearpos?.slot ?: -1
                 this.category = category
@@ -611,6 +636,11 @@ internal class TestGame {
                 TypeResolver[varbit] = VarpTypeBuilder("varbit_$id").build(id)
                 TypeResolver[varbit] = 0..15
             }
+        }
+
+        /** The first option of the new objs, which is the one that a normal click on them picks. */
+        private val builtOptions: Map<String, String?> by lazy {
+            TestObjs.built().associate { it.internalNameValue to it.iop[0] }
         }
 
         private const val FIRST_VARBIT_VARP = 100_000

@@ -1,5 +1,6 @@
 package org.rsmod.content.skills.smithing
 
+import org.rsmod.api.config.refs.params
 import org.rsmod.api.player.bonus.Fortification
 import org.rsmod.api.player.bonus.FortifiedArmor
 import org.rsmod.api.random.GameRandom
@@ -12,6 +13,15 @@ import org.rsmod.game.type.obj.Wearpos
 
 /** The rules for putting plates and metal fabric on armor, and for losing them again. */
 internal object ArmorFortifying {
+    private val defenceParams =
+        listOf(
+            params.defence_stab,
+            params.defence_slash,
+            params.defence_crush,
+            params.defence_magic,
+            params.defence_ranged,
+        )
+
     /**
      * Puts a [plate] on [armor] for the slot [wearpos], if the rules allow it.
      *
@@ -59,6 +69,21 @@ internal object ArmorFortifying {
         val made = if (material == null) fortified else FabricMaterial.remember(fortified, material)
         return Result.Fortified(made, fortifications)
     }
+
+    /**
+     * Returns where the player wears armor, with the best piece first. That is the one that has the
+     * most defence of its own. If two have the same, it is the one that comes first in
+     * [FortifiedArmor.armorWearpos].
+     */
+    fun bestFirst(worn: Inventory, typeOf: (InvObj) -> UnpackedObjType): List<Wearpos> {
+        val types =
+            FortifiedArmor.armorWearpos.mapNotNull { wearpos ->
+                worn[wearpos.slot]?.let { wearpos to typeOf(it) }
+            }
+        return types.sortedByDescending { (_, type) -> ownDefence(type) }.map { it.first }
+    }
+
+    private fun ownDefence(type: UnpackedObjType): Int = defenceParams.sumOf { type.param(it) }
 
     /**
      * Takes a plate off [armor] for the slot [wearpos], or returns `null` if there is none on it.

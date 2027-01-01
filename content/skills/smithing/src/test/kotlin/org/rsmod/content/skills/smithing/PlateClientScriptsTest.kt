@@ -39,12 +39,6 @@ class PlateClientScriptsTest {
     }
 
     @Test
-    fun `a click on a worn slot can say something else`() {
-        val calls = run("[clientscript,wear_remove_option]", wornTorso, text = "Fortify")
-        assertEquals(listOf("if_setop(1, $wornTorso, Fortify)"), calls)
-    }
-
-    @Test
     fun `the three scripts of the game show both new options right before Examine`() {
         val cases =
             mapOf(
@@ -129,10 +123,6 @@ class PlateClientScriptsTest {
                 1113 -> call("cc_settextfont", 1)
                 1114 -> call("cc_settextalign", 3)
                 1115 -> call("cc_settextshadow", 1)
-                IF_SETOP -> {
-                    val component = ints.removeLast()
-                    calls += "if_setop(${ints.removeLast()}, $component, ${strings.removeLast()})"
-                }
                 else -> error("Unexpected command: $command")
             }
             pc++

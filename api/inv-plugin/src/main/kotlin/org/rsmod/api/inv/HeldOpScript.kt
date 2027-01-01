@@ -51,8 +51,12 @@ private constructor(
             resendSlot(inv, 0)
             return
         }
+        // A plate can be put on in a fight without losing the target.
+        val keepsAction = op == HeldOp.Op1 && fortifyInteractions.isPlate(inv[invSlot])
         protectedAccess.launch(this) {
-            clearPendingAction()
+            if (!keepsAction) {
+                clearPendingAction()
+            }
             interactions.interact(this, inv, invSlot, op)
         }
     }

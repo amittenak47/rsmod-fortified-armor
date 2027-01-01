@@ -82,12 +82,11 @@ class PlateOnWornArmorTest {
     }
 
     @Test
-    fun `spare plates can not be put on all at once, and each one holds up the next attack`() {
+    fun `spare plates can not be put on all at once, and do not hold up the next attack`() {
         val plate = ShardMetal.Runite.fortifiedPlate
         val game = game(Wearpos.Torso to TestGame.PLATEBODY, plate, plate, plate)
         val player = game.player
         game.useOnWorn(slot = 0, Wearpos.Torso)
-        assertEquals(player.currentMapClock + 2, player.attackHoldDelay)
 
         for (wait in 0..1) {
             game.useOnWorn(slot = 1, Wearpos.Torso, wait = wait)
@@ -97,15 +96,13 @@ class PlateOnWornArmorTest {
         }
         game.useOnWorn(slot = 1, Wearpos.Torso, wait = 1)
         assertEquals(2, game.plates(Wearpos.Torso).size)
-        assertEquals(player.currentMapClock + 2, player.attackHoldDelay)
+        assertEquals(-1, player.actionDelay)
 
-        // Someone who just attacked with a slow weapon waits for that, and for the plate as well.
+        // Someone who just attacked with a slow weapon only waits for that.
         game.cycle(2)
         player.actionDelay = player.currentMapClock + 5
         game.useOnWorn(slot = 2, Wearpos.Torso, wait = 0)
         assertEquals(3, game.plates(Wearpos.Torso).size)
-        assertEquals(player.currentMapClock + 7, player.attackHoldDelay)
-        // Skills wait for this one. (e.g., woodcutting)
         assertEquals(player.currentMapClock + 5, player.actionDelay)
     }
 
@@ -128,7 +125,7 @@ class PlateOnWornArmorTest {
         val game = game(Wearpos.LeftHand to TestGame.DEFENDER, plate)
         game.player.worn[Wearpos.Torso.slot] = InvObj(TestGame.PLATEBODY, 1)
         game.useOnWorn(slot = 0, Wearpos.LeftHand)
-        assertEquals(-1, game.player.attackHoldDelay)
+        assertEquals(-1, game.player.plateDelay)
         game.useOnWorn(slot = 0, Wearpos.Torso, wait = 0)
         assertEquals(1, game.plates(Wearpos.Torso).size)
     }
@@ -156,7 +153,6 @@ class PlateOnWornArmorTest {
         game.takeOffWorn(Wearpos.Torso, wait = 1)
         assertEquals("You're still busy with the last one.", game.messages().last())
         assertEquals(2, game.plates(Wearpos.Torso).size)
-        assertEquals(game.player.currentMapClock + 1, game.player.attackHoldDelay)
 
         game.takeOffWorn(Wearpos.Torso)
         game.takeOffWorn(Wearpos.Torso)
@@ -185,7 +181,7 @@ class PlateOnWornArmorTest {
         game.takeOffWorn(Wearpos.Torso)
         assertEquals("You don't have enough inventory space.", game.messages().last())
         assertEquals(listOf(Fortification.EnchantedRunite), game.plates(Wearpos.Torso))
-        assertEquals(-1, game.player.attackHoldDelay)
+        assertEquals(-1, game.player.plateDelay)
     }
 
     @Test

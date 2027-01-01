@@ -58,8 +58,8 @@ internal object ShardRecipe {
     const val CYCLES_PER_GEM = 2
 
     /**
-     * Game cycles (0.6 seconds each) after a plate was put on or taken off before the next one, and
-     * before the next attack.
+     * Game cycles (0.6 seconds each) after a plate was put on or taken off before the next one. It
+     * does not hold up the next attack.
      */
     const val CYCLES_PER_FITTING = 2
 

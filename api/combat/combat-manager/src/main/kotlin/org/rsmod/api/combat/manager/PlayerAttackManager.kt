@@ -78,7 +78,7 @@ constructor(
      * @return `true` if the player attack is still delayed; `false` if they can attack immediately.
      */
     public fun isAttackDelayed(player: Player): Boolean {
-        return maxOf(player.actionDelay, player.attackHoldDelay) > player.currentMapClock
+        return player.actionDelay > player.currentMapClock
     }
 
     /**

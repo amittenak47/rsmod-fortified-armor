@@ -37,7 +37,12 @@ public object FortifiedObjs {
     public const val FORTIFY_PARAM: Int = 457
     public const val UNFORTIFY_PARAM: Int = 458
 
-    /** The option to put a plate or metal fabric on armor. It is gone once no more fit on it. */
+    /**
+     * The option to put a plate or metal fabric on armor. Armor only has it while more fit on it.
+     *
+     * It is also the first option of every finished plate and metal fabric, and is what these are
+     * recognised by. There it is always shown, and means the best armor that the player wears.
+     */
     public const val FORTIFY: String = "Fortify"
 
     /** The option to take one off again, which armor only has with at least one on it. */

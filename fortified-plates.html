@@ -120,7 +120,8 @@ button:disabled{opacity:.38;cursor:not-allowed;text-decoration:line-through}
 <div class="steps" id="enchant"></div>
 
 <h2>Using it on worn armor</h2>
-<p>Pick a plate or fabric, then click a slot, or right-click a slot for Fortify and Unfortify. The slots with a gold edge count as armor. In the game, right-click the armor and pick Fortify, or click the plate, open this tab and click the armor. After each one, the next has to wait 2 game ticks (1.2 seconds), and so does the next attack. To get one back, turn on "Unfortify" and click the slot. In the game that is an option when you right-click the armor, and it needs a free inventory slot. Both options also work on the equipment stats screen and on armor in the inventory. The first one fitted decides the look. If a piece holds both kinds, it takes off the last one of the kind that was fitted first.</p>
+<p>Click a plate or fabric. It goes straight on the best armor the character wears, which is the piece with the most defence of its own that still has room. The game does the same when you click one in the inventory. The next one has to wait 2 game ticks (1.2 seconds), but like a potion it never delays an attack.</p>
+<p>To pick the piece yourself, right-click a slot for Fortify and Unfortify. The slots with a gold edge count as armor. In the game both options also work on the equipment stats screen and on armor in the inventory, and Unfortify needs a free inventory slot. On this page a normal click on a slot puts on the same kind as last time, or takes one off while "Unfortify" is on. The first one fitted decides the look. If a piece holds both kinds, it takes off the last one of the kind that was fitted first.</p>
 <div class="line" id="sets"></div>
 <div class="line" id="plates"></div>
 <div class="wear">
@@ -243,19 +244,31 @@ function show() {
   $('look').alt = `${STYLES[style]} armor with ${n || 'no'} ${dark ? 'blighted ' : ''}${mat === 'fabric' ? 'metal fabrics' : 'plates'} per piece${back ? ', from behind' : ''}`;
   $('about').textContent = ABOUT[mat === 'fabric' ? `${style}_fabric` : style];
 }
-$('plates').onclick = e => { const b = e.target.closest('button'); if (b) { picked = b.dataset.p; draw(); } };
+// These sets have the most defence on the body, then the legs, and so on. The same order decides which pieces count.
+const ORDER = ['Body', 'Legs', 'Shield', 'Head', 'Hands', 'Feet'];
+$('plates').onclick = e => { const b = e.target.closest('button'); if (b) { picked = b.dataset.p; draw(); fortifyBest(); $('plates').querySelector(`[data-p="${picked}"]`).focus({ preventScroll:true }); } };
+function fortifyBest() {
+  const open = Object.values(worn).filter(l => l.length).length < MAX_PIECES;
+  const best = ORDER.map(k => SLOTS.findIndex(s => s && s[0] === k)).find(i => { const on = worn[SLOTS[i][0]] || []; return SLOTS[i][2] === 1 && on.length < MAX && (on.length || open); });
+  if (best === undefined && have[cur][picked]) return say(`Your armor can't hold any more. You can have ${MAX_PIECES} fortified pieces on, with ${MAX} on each.`);
+  change(best ?? 0, false);
+}
 $('panel').onclick = e => { const b = e.target.closest('button'); if (b) change(+b.dataset.s, off); };
 $('panel').oncontextmenu = e => {
   const b = e.target.closest('button'); if (!b) return;
   e.preventDefault();
   const [label, file, kind] = SLOTS[+b.dataset.s], on = worn[label] || [], name = itemName(file) + (on.length ? file.endsWith('(f)') ? '++' : ' (f)' : '');
-  const list = [kind === 1 && on.length < MAX && ['Fortify', () => change(+b.dataset.s, false)], on.length && ['Unfortify', () => change(+b.dataset.s, true)], ['Cancel', () => {}]].filter(Boolean);
-  const o = $('options'), box = b.getBoundingClientRect();
-  o.innerHTML = '<b>Choose Option</b>' + list.map(([t]) => `<button role="menuitem">${t}${t === 'Cancel' ? '' : ` <span>${name}</span>`}</button>`).join('');
+  const own = fits[set].filter(k => have[cur][k]), use = k => () => { picked = k; change(+b.dataset.s, false); };
+  const which = () => choose('Which one?', own.map(k => [KINDS[k][1](M[cur]), use(k)]), b);   // the game asks too if several kinds fit
+  choose('Choose Option', [kind === 1 && on.length < MAX && ['Fortify', own.length > 1 ? which : use(own[0] || picked), name], on.length && ['Unfortify', () => change(+b.dataset.s, true), name]].filter(Boolean), b);
+};
+function choose(title, options, b) {
+  const list = [...options, ['Cancel', () => {}]], o = $('options'), box = b.getBoundingClientRect();
+  o.innerHTML = `<b>${title}</b>` + list.map(([t, , name]) => `<button role="menuitem">${t}${name ? ` <span>${name}</span>` : ''}</button>`).join('');
   [...o.querySelectorAll('button')].forEach((x, i) => { x.onclick = () => { o.hidden = true; list[i][1](); }; });
   o.hidden = false; o.style.left = `${Math.min(box.left + scrollX + 18, document.documentElement.clientWidth - o.offsetWidth - 4)}px`; o.style.top = `${box.top + scrollY + 30}px`; o.querySelector('button').focus({ preventScroll:true });
-};
-document.addEventListener('click', e => { if (!e.target.closest('#options')) $('options').hidden = true; });
+}
+document.addEventListener('click', e => { if (!e.composedPath().includes($('options'))) $('options').hidden = true; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('options').hidden = true; });
 function change(slot, remove) {
   const [label, file, kind] = SLOTS[slot], item = itemName(file), m = M[cur], on = worn[label] || [];
@@ -274,7 +287,7 @@ function change(slot, remove) {
   say(`You fortify your ${item}. It is now called ${item} (f) and has ${worn[label].length} of ${MAX}: ${[`+${t.def} defence`, t.acc && `+${t.acc} melee accuracy`, t.str && `+${t.str} melee strength`].filter(Boolean).join(', ')}.${picked.endsWith('blight') && !wild ? ' It does nothing until you enter the Wilderness, because it is blighted.' : ''}`); draw();
 }
 const works = p => wild || !p.b;
-const active = () => ['Body', 'Legs', 'Shield', 'Head', 'Hands', 'Feet'].filter(k => (worn[k] || []).some(works)).slice(0, MAX_PIECES);
+const active = () => ORDER.filter(k => (worn[k] || []).some(works)).slice(0, MAX_PIECES);
 function attack(times) {
   const lost = [], broke = [];
   for (let i = 0; i < times; i++) {

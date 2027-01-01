@@ -28,6 +28,7 @@ import net.rsprot.protocol.util.CombinedId
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -603,29 +604,36 @@ class PlatesInRealGameTest {
     }
 
     @Test
-    fun `a player who puts a plate on in a fight attacks two ticks later`() {
+    fun `a click on a plate in a fight costs no attack, and the target is not lost`() {
         val target = logIn().apply { jumpTo(WILDERNESS) }
         val attacker = logIn().apply { jumpTo(WILDERNESS.translateX(1)) }
+        // In the first ticks of a new server everyone still counts as being under attack.
+        tick(10)
+        // Otherwise a lost target would be attacked again as soon as it hits back.
+        listOf(target, attacker).forEach { it.vars.backing[varps.option_nodef.id] = 1 }
         attacker.arm("melee")
         attacker.worn[Wearpos.Torso.slot] = InvObj(obj("rune_platebody"), 1)
-        attacker.inv[0] = InvObj(obj("runite_fortified_plate"), 1)
+        repeat(3) { attacker.inv[it] = InvObj(obj("runite_fortified_plate"), 1) }
         attacker.attack(target)
-        // The next attack with a scimitar would be four ticks after this one.
         val first = (1..20).first { tick().let { attacker.actionDelay > attacker.currentMapClock } }
         assertTrue(first > 0)
+        // A scimitar attacks every four ticks, also while three plates are put on one by one.
         val next = attacker.actionDelay
-        attacker.useOnWorn(slot = 0, "wornitems:slot4")
-        tick()
-        assertEquals(1, attacker.plates(Wearpos.Torso).size) { attacker.said() }
-        assertEquals(next + 2, attacker.attackHoldDelay)
-
-        attacker.attack(target)
-        while (attacker.currentMapClock < next + 1) {
-            tick()
-            assertEquals(next, attacker.actionDelay)
-        }
-        tick(2)
-        assertTrue(attacker.actionDelay > next + 2)
+        val attacks =
+            (0..8).mapNotNull { tick ->
+                val fight = checkNotNull(attacker.interaction) { "No target in tick $tick." }
+                when (tick) {
+                    0,
+                    2 -> attacker.pickOption(INVENTORY, tick / 2, FORTIFY_BEST)
+                    4 -> attacker.useOnWorn(slot = 2, "wornitems:slot4")
+                }
+                assertSame(fight, attacker.interaction)
+                val before = attacker.actionDelay
+                tick()
+                attacker.currentMapClock.takeIf { attacker.actionDelay != before }
+            }
+        assertEquals(3, attacker.plates(Wearpos.Torso).size) { attacker.said() }
+        assertEquals(listOf(next, next + 4), attacks.take(2))
     }
 
     @Test
@@ -770,29 +778,64 @@ class PlatesInRealGameTest {
     }
 
     @Test
-    fun `a plate used on the icon of the worn equipment tab goes on the next clicked armor`() {
-        val icons =
-            listOf("toplevel_osrs_stretch:stone4", "toplevel_pre_eoc:stone4", "toplevel:stone4")
+    fun `a click on a plate puts it on the best real armor that the player wears`() {
+        // Each set is in the order in which the pieces should get their plates.
+        val sets =
+            listOf(
+                listOf(
+                    "Torva platebody" to Wearpos.Torso,
+                    "Rune platelegs" to Wearpos.Legs,
+                    "Rune full helm" to Wearpos.Hat,
+                    "Barrows gloves" to Wearpos.Hands,
+                ),
+                listOf(
+                    "Bandos tassets" to Wearpos.Legs,
+                    "Iron platebody" to Wearpos.Torso,
+                    "Dragon boots" to Wearpos.Feet,
+                ),
+                listOf(
+                    "Elysian spirit shield" to Wearpos.LeftHand,
+                    "Ancestral robe top" to Wearpos.Torso,
+                    "Ancestral robe bottom" to Wearpos.Legs,
+                    "Ancestral hat" to Wearpos.Hat,
+                ),
+            )
+        for (set in sets) {
+            val player = logIn()
+            for ((name, wearpos) in set) {
+                player.worn[wearpos.slot] = InvObj(named(name, wearpos), 1)
+            }
+            repeat(10) { player.inv[it] = InvObj(obj("runite_fortified_plate"), 1) }
+            tick()
+            repeat(10) {
+                player.pickOption(INVENTORY, it, FORTIFY_BEST)
+                tick(2)
+                val piece = set[minOf(it / 3, 2)].second
+                val expected = if (it == 9) 3 else it % 3 + 1
+                assertEquals(expected, player.plates(piece).size) { "$it $set: ${player.said()}" }
+            }
+            assertEquals(1, player.held().size)
+            assertTrue("Your armor can't hold any more." in player.messages().last())
+        }
+    }
+
+    @Test
+    fun `a click on a plate next to the equipment stats puts it on, and the bonuses follow`() {
         val player = logIn()
-        val icon = icons.single { player.ui.topLevel.id == component(it).interfaceId }
         player.worn[Wearpos.Torso.slot] = InvObj(obj("rune_platebody"), 1)
-        player.worn[Wearpos.Legs.slot] = InvObj(obj("rune_platelegs"), 1)
-        repeat(2) { player.inv[it] = InvObj(obj("runite_fortified_plate"), 1) }
+        player.inv[4] = InvObj(obj("runite_fortified_plate"), 1)
+        player.inv[5] = InvObj(obj("runite_shards"), 1)
         tick()
-        player.useOnWorn(1, icon)
-        tick(3)
-        player.pickOption("wornitems:slot4", -1, 1)
-        tick(2)
+        val before = bonuses(player).defStab
+        player.pickOption("wornitems:equipment", -1, 1)
+        tick()
+        player.pickOption("equipment_side:items", 4, 1)
+        tick()
         assertEquals(1, player.plates(Wearpos.Torso).size) { player.said() }
-        // After that a click takes armor off again, and so it does if the player waits too long.
-        player.pickOption("wornitems:slot4", -1, 1)
+        assertEquals("Stab: +${before + 3}", player.shownDefence())
+        player.pickOption("equipment_side:items", 5, 1)
         tick()
-        assertEquals(null, player.worn[Wearpos.Torso.slot])
-        player.useOnWorn(0, icon)
-        tick(30)
-        player.pickOption("wornitems:slot7", -1, 1)
-        tick()
-        assertEquals(null, player.worn[Wearpos.Legs.slot])
+        assertEquals("You can't equip that.", player.messages().last())
     }
 
     @Test
@@ -1489,6 +1532,9 @@ class PlatesInRealGameTest {
         private const val WORN_TEXT = 20_000
         private const val FORTIFY = 8
         private const val UNFORTIFY = 9
+
+        /** The first option of a plate or metal fabric in the inventory. */
+        private const val FORTIFY_BEST = 2
 
         private val STATS =
             listOf("stabatt", "slashatt", "crushatt", "magicatt", "rangeatt") +

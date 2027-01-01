@@ -3,6 +3,7 @@ package org.rsmod.content.skills.smithing.configs
 import org.rsmod.api.type.builders.obj.ObjBuilder
 import org.rsmod.api.type.refs.obj.ObjReferences
 import org.rsmod.api.type.script.dsl.ObjPluginBuilder
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.game.type.obj.ObjType
 
 internal typealias shard_objs = ShardObjs
@@ -175,6 +176,7 @@ internal object ShardObjBuilds : ObjBuilder() {
             name = "$metal armor plate"
             desc = "Volatile shards fill its channels. I can use it on the armor I'm wearing."
             model = ShardModels.FORTIFIED_PLATE
+            iop1 = FortifiedObjs.FORTIFY
             zoom2d = 2300
             xan2d = 120
             yan2d = 1960
@@ -186,6 +188,7 @@ internal object ShardObjBuilds : ObjBuilder() {
             name = "Blighted ${metal.lowercase()} plate"
             desc = "Only half its channels are filled. It does nothing outside the Wilderness."
             model = ShardModels.BLIGHTED_FORTIFIED_PLATE
+            iop1 = FortifiedObjs.FORTIFY
             zoom2d = 2300
             xan2d = 120
             yan2d = 1960
@@ -197,6 +200,7 @@ internal object ShardObjBuilds : ObjBuilder() {
             name = "$metal armor plate (e)"
             desc = "It hums with magic. I can use it on the armor I'm wearing."
             model = ShardModels.ENCHANTED_FORTIFIED_PLATE
+            iop1 = FortifiedObjs.FORTIFY
             zoom2d = 2300
             xan2d = 120
             yan2d = 1960
@@ -282,6 +286,7 @@ internal object ShardObjBuilds : ObjBuilder() {
 
     private fun ObjPluginBuilder.fabricModel(id: Int) {
         model = id
+        iop1 = FortifiedObjs.FORTIFY
         zoom2d = 2480
         xan2d = 120
         yan2d = 1960

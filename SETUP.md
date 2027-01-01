@@ -174,7 +174,7 @@ A player can type these in the game's chat box to get what one enchanted runite 
 ::tele 0 49 53 52 33
 ```
 
-`::master` sets every skill to 99, because runite needs Smithing 85 and the spell for runite plates needs Magic 68. `::tele 0 49 53 52 33` goes to an anvil. To put a finished plate on, right-click a piece of armor and pick Fortify. Unfortify takes it off again. `START-HERE.txt` lists every step and all the rules.
+`::master` sets every skill to 99, because runite needs Smithing 85 and the spell for runite plates needs Magic 68. `::tele 0 49 53 52 33` goes to an anvil. Click a finished plate in the inventory to put it on the best armor the character is wearing. To choose the piece, right-click the armor and pick Fortify. Unfortify takes a plate off again. `START-HERE.txt` lists every step and all the rules.
 
 For metal fabric, these are the materials of one runite fabric for black dragonhide:
 

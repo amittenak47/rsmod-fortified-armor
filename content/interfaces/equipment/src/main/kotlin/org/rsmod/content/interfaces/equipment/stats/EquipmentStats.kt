@@ -165,14 +165,15 @@ constructor(
         }
 
         if (op == IfButtonOp.Op1) {
-            if (!objTypes[obj].isEquipable) {
+            val isPlate = fortifyInteractions.isPlate(obj)
+            if (!objTypes[obj].isEquipable && !isPlate) {
                 mes("You can't equip that.")
                 return
             }
 
-            opHeld2(invSlot)
+            if (isPlate) opHeld1(invSlot) else opHeld2(invSlot)
 
-            // Cheap way of checking if obj was equipped.
+            // Cheap way of checking if obj was equipped, or if the plate was put on worn armor.
             val equipped = obj != inv[invSlot]
             if (equipped) {
                 updateBonuses()

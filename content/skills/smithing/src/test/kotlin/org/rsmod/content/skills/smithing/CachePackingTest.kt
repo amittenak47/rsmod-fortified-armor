@@ -312,7 +312,6 @@ class CachePackingTest {
         private val scripts =
             listOf(
                 "[clientscript,wear_fortified_level]",
-                "[clientscript,wear_remove_option]",
                 "[proc,inventory_setophelds]",
                 "[proc,wear_updateslot]",
                 "[proc,interface_inv_draw_slot_big]",

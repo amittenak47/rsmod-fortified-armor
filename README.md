@@ -134,14 +134,16 @@ Blighted fabric takes 5 shards instead of 10. Mystic fabric comes from taking my
 
 **Enchanting** is optional. Use a chisel on a cut gem to make 4 studs. Cast that gem's enchant spell on the plate or fabric. Each enchant uses 4 studs and extra runes.
 
-**To put one on**, right-click a piece of armor and pick Fortify. This works on worn armor, on the equipment stats screen and in the inventory. A menu asks which one to use if several kinds fit. Using a plate or fabric on the armor works as well: click it, open the worn equipment tab and click the armor. The first one fitted decides its look. The slot shows how much defence was added, and the name of the piece ends in (f) until the last one is gone. A piece that already ends in (f), like Masori body (f), gets (f++). The normal Masori body gets (fortified), so that the two are not mixed up. Charged tomes and the devil's element keep their normal name while worn.
+**To put one on**, click it in the inventory. One click puts it on the best armor the player is wearing: the piece with the most defence of its own that still has room and that it fits on. Once that piece is full, the next click goes on the next best one.
+
+To choose the piece instead, right-click the armor and pick Fortify. This works on worn armor, on the equipment stats screen and in the inventory. A menu asks which one to use if several kinds fit. The first one fitted decides its look. The slot shows how much defence was added, and the name of the piece ends in (f) until the last one is gone. A piece that already ends in (f), like Masori body (f), gets (f++). The normal Masori body gets (fortified), so that the two are not mixed up. Charged tomes and the devil's element keep their normal name while worn.
 
 The rules:
 
 - A piece of armor holds up to 3, in any mix. You can fortify up to 3 worn pieces. Armor in the inventory does not count for that. If you equip more that were fortified before, only 3 with working plates or fabric count. The order is body, legs, shield, head, hands and feet.
 - It works on head, body, legs, shield, hands and feet armor with any attack or defence bonus, except defenders. Plain clothing can't be fortified.
 - Each melee, ranged or magic hit has one 12.5% chance to break one off, including a hit of 0. It picks an active piece at random and breaks the last working plate or fabric on it. On average 3 last about 24 hits.
-- Putting one on is like eating: the next one has to wait 2 game ticks (1.2 seconds), and the next attack comes 2 ticks later.
+- After putting one on or taking one off, the next one has to wait 2 game ticks (1.2 seconds). Like drinking a potion, this never delays an attack. A player who clicks the plate or picks Fortify or Unfortify also keeps fighting the same target.
 - Right-click the armor and pick Unfortify to get the last one back, in the same three places. If a piece holds both plates and fabric, the first one fitted decides which kind comes off. You need a free inventory slot. This takes as long as putting one on.
 - Blighted plates and fabric do nothing outside the Wilderness and cannot shatter there. They cannot be enchanted.
 - Shops don't buy armor while there are plates or fabric on it.

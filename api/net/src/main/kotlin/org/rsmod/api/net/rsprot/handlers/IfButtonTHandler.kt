@@ -53,10 +53,7 @@ constructor(
         val skipTargetVerification = selectedInterface.isType(targetInterface)
         if (!skipTargetVerification) {
             val isTargetOpenedModal = ui.containsModal(targetInterface)
-            val targetOpened =
-                isTargetOpenedModal ||
-                    ui.containsOverlay(targetInterface) ||
-                    ui.containsTopLevel(targetInterface)
+            val targetOpened = isTargetOpenedModal || ui.containsOverlay(targetInterface)
             if (!targetOpened) {
                 logger.debug { "Target interface is not open: message=$message, player=$player" }
                 return
