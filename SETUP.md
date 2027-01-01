@@ -12,7 +12,7 @@ Three separate things have to work together:
 
 ## 1. Get Java and the code
 
-The server needs Java 21. After installing it, open a new PowerShell window:
+Install Java 21 in PowerShell, then open a new PowerShell window:
 
 ```powershell
 winget install --id=EclipseAdoptium.Temurin.21.JDK -e
@@ -22,6 +22,7 @@ Then get the code. `OWNER/REPOSITORY` stands for the address of this repository 
 
 ```powershell
 git clone https://github.com/OWNER/REPOSITORY.git RSMod
+cd RSMod
 ```
 
 Every command from here on is run inside the `RSMod` folder.
@@ -40,11 +41,12 @@ This is needed once per copy of the code:
 .\gradlew.bat install --console=plain
 ```
 
-It took about 5 minutes in a test and needs roughly 1 GB of free space. It does three things:
+Download time and disk space depend on the game files and build tools. It does four things:
 
-1. Downloads the game files for revision 233 from OpenRS2, an archive of old game versions, into `.data\cache`.
-2. Adds the shards, plates and studs to those files. This is called packing.
-3. Makes a pair of keys that protect the login. `.data\game.key` is the secret one and stays with the server. `.data\client.key` is the public one, and the client needs it.
+1. Copies the server log settings.
+2. Downloads the game files for revision 233 from OpenRS2, an archive of old game versions, into `.data\cache`.
+3. Adds the new items, fortified item names and mage orbits to those files. This is called packing.
+4. Makes a pair of keys that protect the login. `.data\game.key` is the secret one and stays with the server. `.data\client.key` is the public one, and the client needs it.
 
 None of these files are in the repository. `.data\game.key` should never be shared.
 
@@ -56,15 +58,17 @@ None of these files are in the repository. `.data\game.key` should never be shar
 
 The server is ready when it prints `Bound to ports: 43594`. Its window has to stay open while anyone plays. Ctrl+C stops it.
 
+> Players should log out before the server is stopped. A new character that is still logged in at that moment is never saved, and its name can't be used again.
+
 What the owner of the server should know:
 
-- It accepts any name and password, and makes a new character for each new name. Players should make up a password, and not use one from another account.
-- Everyone who logs in can use the admin commands.
+- In development mode, the server can skip password checks and gives new characters admin access. These settings come from the realm config. Use a made-up password.
+- New login names can create characters. Existing names use their saved character.
 - Other computers on the same network can join if Windows Firewall lets them. If Windows asks whether to allow Java, refusing still leaves the game playable on the same PC.
 
 ### After changing the mod
 
-Most changes only need the server to be stopped and started again. Changes to these files also change the game files: `SmithingLocs.kt`, `ShardObjs.kt`, `ShardModels.kt` and `PlateClientScripts.kt`. After editing one of them, stop the server, pack again, and then start it:
+Most changes only need the server to be stopped and started again. Changes to these files also change the game files: `SmithingLocs.kt`, `ShardObjs.kt`, `ShardModels.kt`, `PlateSounds.kt`, `PlateClientScripts.kt`, `FortifiedObjs.kt`, `FortifiedLook.kt`, and the ones that draw the worn looks. After editing one of them, stop the server, pack again, and then start both the server and the client:
 
 ```powershell
 .\gradlew.bat packCache --console=plain
@@ -72,7 +76,7 @@ Most changes only need the server to be stopped and started again. Changes to th
 
 ## 4. Connect with RSProx
 
-> These steps come from RSProx's own instructions. They have not been tried with this server yet.
+These notes are for Windows 11, RSProx 1.0.6 and RuneLite 1.11.19. Client versions and download links may change.
 
 ### What RSProx is
 
@@ -87,7 +91,7 @@ What it does online: it downloads the client and its own updates, and it sends m
 ### Install it
 
 1. Open the [RSProx releases page](https://github.com/blurite/rsprox/releases).
-2. Download `RSProxSetup.exe` (about 50 MB) and run it. It brings its own Java.
+2. Download `RSProxSetup.exe` and run it. It brings its own Java.
 
 ### Tell it about this server
 
@@ -101,7 +105,7 @@ config:
     modulus: PASTE_THE_MODULUS_HERE
 ```
 
-Replace `PASTE_THE_MODULUS_HERE` with the long value after `Modulus:` in `.data\client.key`. The address in the file is run by the maker of RSProx. It holds standard client settings that point to the player's own PC.
+Replace `PASTE_THE_MODULUS_HERE` with the long value after `Modulus:` in `.data\client.key`. The address is a client settings service used by RSProx. These local settings are meant to connect to the same PC.
 
 Then, in RSProx:
 
@@ -114,39 +118,74 @@ Then, in RSProx:
 1. Start the server and wait for `Bound to ports: 43594`.
 2. In RSProx, choose **RS Mod** as the **Proxy Target**, **Default** as the **Account** and **Native** as the **Client Type**. Native is the plain Windows client.
 3. Press **Launch Session**. The first start takes longer, because it downloads the client.
-4. Log in with any name and password. New characters start in Lumbridge.
+4. Log in with a made-up name and password. With the default development settings, new characters start in Lumbridge.
 
 ### RuneLite and its plugins
 
-> **Anyone who also plays the official game with RuneLite should not pick RuneLite in RSProx.** RuneLite started that way uses the same settings folder as the normal RuneLite, `.runelite` in the user's own folder. It can change the settings and the plugin list used for the official game. The Native client does not use that folder.
+> **Anyone who also plays the official game with RuneLite should give this server its own folder first**, as described below. RSProx keeps its RuneLite settings and plugins in a folder of its own, `.rlcustom`. But it also uses `.runelite`, the folder of the normal RuneLite, for program files and logs.
 
-RuneLite can work with this server on a PC, or a separate Windows account, where nobody uses it for the official game. The plugins come with RuneLite and work on the player's side. The server has none of its own.
-
-RuneLite is updated together with the official game, and this server runs an older version of it. This extra line in the settings file picks RuneLite 1.11.19, the last version before the official game moved on from revision 233:
+RuneLite is updated together with the official game, and this server runs an older version of it. This extra line in the settings file picks a RuneLite build for revision 233:
 
 ```yaml
     runelite_bootstrap_commithash: cea91b9921a3647683ba8a5c22ec75c752c91b07
 ```
 
-- The plugins that are built into RuneLite should load.
-- The Plugin Hub only offers this version the plugins that existed for it. Newer ones, such as 3D Replay Recorder, are not in its list.
-- Plugins that look up prices or the wiki don't know the shards, plates and studs.
+- The plugins that are built into RuneLite load.
+- The Plugin Hub only offers this version the plugins that existed for it. Newer ones are not in its list.
+- Plugins that look up prices or the wiki don't know the new items.
+
+### A separate folder for RuneLite
+
+RSProx and RuneLite save everything in the user's home folder. A small start script can give them another home folder, so that the normal RuneLite is never touched.
+
+1. Make an empty folder, for example `RuneLite-RSMod`.
+2. Put `rsprox-launcher.jar` from the [RSProx releases page](https://github.com/blurite/rsprox/releases) in it, inside a folder named `rsprox`.
+3. Save this text as `Play-RSMod.cmd` in the new folder. Replace `PATH_TO_A_JDK` with the folder of a full JDK. The smaller kind of Java, a JRE, is not enough.
+
+```bat
+@echo off
+set "HERE=%~dp0"
+set "HERE=%HERE:~0,-1%"
+set "JAVA_HOME=PATH_TO_A_JDK"
+set "USERPROFILE=%HERE%"
+set "OPENS=--add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.desktop/sun.awt=ALL-UNNAMED --add-opens=java.desktop/sun.awt.windows=ALL-UNNAMED --add-opens=java.desktop/sun.java2d=ALL-UNNAMED"
+set "JAVA_TOOL_OPTIONS=-Duser.home="%HERE%" %OPENS%"
+cd /d "%HERE%"
+"%JAVA_HOME%\bin\java.exe" -jar "%HERE%\rsprox\rsprox-launcher.jar" --profile=rsmod
+```
+
+4. Start RSProx with that script from now on, add the proxy target as above, and pick **RuneLite** as the **Client Type**.
+
+Nobody should sign in to a Jagex account in this copy. Use a made-up name for this server.
 
 ## 5. Try the plates
 
 A player can type these in the game's chat box to get what one enchanted runite plate takes:
 
 ```
-::invadd runite_bar 28
+::invadd hammer 1
+::invadd runite_bar 3
 ::invadd dragonstone 1
 ::invadd chisel 1
 ::invadd earthrune 18
 ::invadd waterrune 18
 ::invadd cosmicrune 2
 ::master
+::tele 0 49 53 52 33
 ```
 
-The inventory has 28 slots, so the bars have to become shards before the rest is added. `::master` sets every skill to 99, because the spell for runite plates needs Magic 68. `START-HERE.txt` lists every step and all the rules.
+`::master` sets every skill to 99, because runite needs Smithing 85 and the spell for runite plates needs Magic 68. `::tele 0 49 53 52 33` goes to an anvil. To put a finished plate on, right-click a piece of armor and pick Fortify. Unfortify takes it off again. `START-HERE.txt` lists every step and all the rules.
+
+For metal fabric, these are the materials of one runite fabric for black dragonhide:
+
+```
+::invadd runite_shards 10
+::invadd dragon_leather_black 3
+::invadd needle 1
+::invadd thread 1
+```
+
+Blighted plates and fabric only work in the Wilderness. `::tele 0 48 55 15 15` goes to its edge.
 
 ## If something goes wrong
 

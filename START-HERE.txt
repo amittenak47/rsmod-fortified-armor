@@ -1,8 +1,8 @@
 RS Mod  |  Local mod development
 
 Double-click Edit-Mod.cmd to open the fortified plate recipe in VS Code.
-Test-Mod.cmd runs its tests. Check-Project.cmd compiles everything and runs
-all the tests that do not need the game cache.
+Test-Mod.cmd runs its tests. Check-Project.cmd compiles the code and runs
+selected test suites that do not need the game cache.
 
 Running the server
 
@@ -12,12 +12,18 @@ Running the server
     .\gradlew.bat run --console=plain
 
   It is ready when it says "Bound to ports: 43594". Ctrl+C stops it. It
-  accepts any password, and other computers on your network can reach it
-  if Windows Firewall lets them.
+  skips password checks with the default development settings. Other
+  computers on your network can reach it if Windows Firewall lets them.
+
+  Log out in the game before you stop the server. A new character that is
+  still logged in at that moment is never saved, and its name can't be used
+  again.
 
   Some files change the game data itself: SmithingLocs.kt, ShardObjs.kt,
-  ShardModels.kt and PlateClientScripts.kt. After changing one of those,
-  stop the server and pack the game files again before you start it:
+  ShardModels.kt, PlateSounds.kt, PlateClientScripts.kt, FortifiedObjs.kt,
+  FortifiedLook.kt, and the ones that draw the worn looks. After changing one
+  of those, stop the server and pack the game files again before you start
+  it. Then close the game client and open it again:
 
     .\gradlew.bat packCache --console=plain
 
@@ -28,25 +34,73 @@ Connecting a game client
 
 How fortified plates work
 
-  1. Use a bar on a furnace and pick the shards in the menu. Each bar
-     becomes 5 shards.
-  2. Choose Combine on the shards. 140 shards become 1 armor plate.
-  3. Use the armor plate on an anvil. It becomes a fortified plate.
-  4. Optional: use a chisel on a cut gem to get 4 studs. Then cast the
-     enchant spell of that gem on the fortified plate. This takes 4 studs
-     and a few more runes than the spell normally does.
-  5. Click the plate in your inventory. The worn equipment tab opens by
-     itself. Click the armor you want to put it on. An F key also works.
-     Clicking the icon of a tab drops the plate, as with any other item.
+  1. Use a bar on an anvil and pick what to make in the menu. Each bar
+     becomes 5 shards or 1 armor plate (unf). This needs a hammer and the
+     Smithing level of the metal, and gives the normal Smithing XP.
+  2. Use the armor plate (unf) on an anvil while you carry shards of the
+     same metal, or use the shards on the anvil. 10 shards make an armor
+     plate, so that takes 3 bars. 5 shards make a blighted plate, so that
+     takes 2 bars.
+  3. Optional: use a chisel on a cut gem to get 4 studs. Then cast the
+     enchant spell of that gem on the plate. This takes 4 studs and a few
+     more runes than the spell normally does.
+  4. Right-click a piece of armor and pick "Fortify". This works in the
+     worn equipment tab, on the equipment stats screen and in the
+     inventory. If several kinds fit, a menu asks which one to use.
+     You can also click the plate, open the worn equipment tab and click the
+     armor. F4 opens that tab with the default keys.
+  5. To get a plate back, right-click the armor and pick "Unfortify". If a
+     piece holds both plates and fabric, the kind that was put on first comes
+     off, starting with the last one of that kind. It needs a free inventory
+     slot. Shops don't buy armor until it is all off.
 
-  A piece of armor holds up to 3 plates, normal and enchanted mixed. They
-  add up. The slot shows the total defence in its corner, in green, or in
-  light blue if any plate is enchanted. It works on the head, body, legs,
-  shield, hands and feet slots, for any item worn there except defenders.
+  Metal        Smithing level   XP for each bar
+  Iron         15               25
+  Steel        30               37.5
+  Mithril      50               50
+  Adamantite   70               62.5
+  Runite       85               75
 
-  You can have 3 fortified pieces on at a time. A plate for a fourth piece is
-  refused. If you put on a fourth piece that already has plates, only 3 of
-  them count: first the body, then legs, shield, helmet, gloves and boots.
+  Hammering the shards into a plate gives no XP, because it uses no bar.
+
+Metal fabric, for ranged and mage armor
+
+  Ranged and mage armor can take plates or metal fabric. Fabric adds the same
+  as a plate of its metal. To make it, carry a needle, thread and shards, and
+  use the shards on the material:
+
+    3 dragon leather    fits on ranged armor. Dragonhide needs leather of
+                        its own colour. On other ranged armor, all fabric on
+                        one piece has to be the same colour.
+    2 mystic fabric     fits on mage armor
+
+  Each fabric uses 1 thread and 10 shards, or 5 for blighted fabric. The
+  needle stays. Use shears on mystic pieces for fabric. Gloves and boots
+  give 1, a hat 2, a robe bottom 8 and a robe top 12. The piece is gone
+  after that. Fabric is enchanted and used in the same way as plates.
+  Sewing needs no level. The shards do.
+
+Rules for both
+
+  A piece of armor holds up to 3, in any mix. They add up. The slot shows
+  the total defence in its corner, in green, or in light blue if any is
+  enchanted. The name of the piece ends in (f) while it has any. If its name
+  already ends in (f), it becomes (f++). If the game has another item with
+  that name, it ends in (fortified), for example the normal Masori body. A
+  charged tome and the devil's element keep their normal name while worn.
+
+  It works on the head, body, legs, shield, hands and feet slots. Defenders
+  and clothing without attack or defence bonuses can't be fortified.
+
+  After putting one on or taking one off, the next one has to wait 2 game
+  ticks (1.2 seconds). The player's next attack also comes 2 ticks later,
+  like after eating.
+
+  You can have 3 fortified pieces on at a time. Nothing can be put on a
+  fourth worn piece. Armor in the inventory does not count for that. If you
+  wear a fourth piece that was fortified before, only 3 with working plates or
+  fabric count: first body, then legs, shield, head, hands and feet. Pieces
+  with only blighted plates or fabric are skipped outside the Wilderness.
   The number on a piece that does not count is grey.
 
   Metal        Defence   Enchanted adds                     Gem
@@ -59,35 +113,75 @@ How fortified plates work
   Halves are added up over everything you wear, and only the total is
   rounded up.
 
-  Each time an npc or player attacks you there is a 22.5% chance that a
-  plate shatters. One fortified piece loses the last plate you put on it.
+  Each hit from an npc or player has a 22.5% chance to shatter one, for
+  melee, ranged and magic alike. A hit of 0 counts too, and a weapon that
+  hits twice counts twice. Poison does not count. One fortified piece
+  loses the last working plate or fabric put on it. Only active pieces can
+  lose one. There is one roll per hit, and the piece is picked at random.
+  The last one on a piece bursts into shrapnel, with a blast of fire around
+  the player. That is only for show and hurts nobody.
   The armor itself stays as it is.
+
+  On average 3 last about 13 hits, and all 9 last about 40 hits. Against one
+  player with a fast weapon (a hit every 4 game ticks) that is about half a
+  minute for 3, and about a minute and a half for 9.
+
+  Blighted plates and fabric add as much as normal ones, but only in the
+  Wilderness. Outside it they do nothing and can't shatter. The number on the
+  slot is grey if nothing on that piece works. They can't be enchanted.
+
+How it looks when worn
+
+  The attack bonuses of the armor decide. Magic armor gets plates that float
+  around the player. Each floating piece has its own tilted oval, speed
+  and direction. It wobbles and turns. Running makes it twice as fast and
+  much wilder. Ranged armor gets metal plates on hide. All other armor
+  gets thick metal joints. Fabric runs braided threads of metal through the
+  armor: along the scales of dragonhide, and straight down on robes. More of
+  them cover more of the piece. If a piece holds different ones, the first one
+  you put on decides. Blighted ones are much darker.
+
+  The floating mage plates are in the game. The worn melee and ranged plates
+  and the fabric are still being added.
 
 Where to change things (Ctrl+P in VS Code finds the files)
 
-  ShardRecipe.kt          Amounts, speed, extra runes, shatter chance
+  ShardRecipe.kt          Amounts, speed, delay, extra runes, shatter chance
   Fortification.kt        What each plate adds
-  FortifiedArmor.kt       Plates per piece, number of pieces, armor
-                          slots, defenders
-  ShardMetal.kt           The metals, and the gem of each
+  FortifiedArmor.kt       Active pieces, bonuses and rounding
+  FortifiedObjs.kt        Plates per piece, slots, defenders and names
+  ShardMetal.kt           The metals, with the gem, level and XP of each
+  FabricMaterial.kt       Which armor each fabric fits on
+  MysticPiece.kt          Mystic fabric from each mystic piece
   StudGem.kt              The gems, their spells and animations
   ShardObjs.kt            Item names and descriptions
-  ShardModels.kt          Icon colours
-  SmithingLocs.kt         Which furnaces and anvils work
-  ShardScript.kt          Furnace, Combine, anvil and chisel steps
+  ShardModels.kt          Icon shapes and colours
+  FortifiedLook.kt        Which look armor gets: melee, ranged or mage
+  FortifiedOrbit.kt       Orbit loops, speed and animation numbers
+  OrbitRing.kt            Each floating piece and its oval
+  OrbitMotion.kt          Wobble, turns and running motion
+  OrbitingPlatesScript.kt Sending the orbits when the player moves
+  FortifiedObjPacker.kt   Fortified item copies and worn model hook
+  PlateSounds.kt          The sound of the burst
+  PlateBurst.kt           The pieces of metal that fly off
+  SmithingLocs.kt         Which anvils work
+  Wilderness.kt           Where the Wilderness is
+  ShardScript.kt          Anvil, chisel and needle steps
+  MysticFabricScript.kt   Taking mystic pieces apart
   EnchantPlateScript.kt   Casting the enchant spell on a plate
-  FortifyArmorScript.kt   Using a plate on armor, the number, shattering
-  PlateClientScripts.kt   The two scripts that run in the game client
+  FortifyArmorScript.kt   Putting plates on and off, the number, shattering
+  PlateClientScripts.kt   The scripts that run in the game client
+  FortifyInteractions.kt  The Fortify and Unfortify options
 
 fortified-plates.html shows the icons and lets you try the rules.
 
 The server runs with the real game files, and a test plays through every
-step on it: gradlew.bat :content:skills:smithing:integration. Nobody has
-looked at it in a game client yet, so the icons, the number on the slot,
-the animations and the sounds are unseen. In the game, an admin can type
-::invadd iron_bar 28 to get bars. The item names are in
+step on it: gradlew.bat :content:skills:smithing:integration. In the
+game, an admin can type
+::invadd iron_bar 27 to get bars, and ::invadd hammer. The item names are in
 .data/symbols/obj.sym, for example iron_shards, runite_fortified_plate
-or runite_enchanted_fortified_plate.
+or runite_enchanted_fortified_plate. Names with a space need the name from
+that file.
 
 Local branch   mods/local
 Base revision  fa13b3f67172ef36e15d6b1514358aee61411796

@@ -2,31 +2,124 @@
 
 This repo is for testing what fortified armor pieces would feel like in Old School RuneScape.
 
-Players turn metal bars into plates and put them on the armor they are wearing. The plates make that armor stronger, but attacks can break them off again.
+Players turn metal bars into plates, or sew metal into dragon leather and mystic cloth, and put the result on the armor they are wearing. That makes the armor stronger, and it changes how the armor looks. Attacks can break it off again.
+
+![A fight against a black demon in fortified Ancestral: plates are put on, float around the player, shatter one by one, and the last one bursts](docs/images/film/fight.gif)
+
+_Recorded in the game, against a level 172 black demon. [The same film as a video.](docs/images/film/fight.mp4)_
+
+![Torva, Masori (f) and Ancestral with 1, 2 and 3 runite plates, from behind, and with blighted plates](docs/images/looks/first-draft-top-sets.png)
+
+_Torva, Masori (f) and Ancestral in version 2. [There is a version 3.](#earlier-versions-of-the-look)_
+
+## How it looks
+
+> The floating mage plates are in the game. The worn melee and ranged plates and the fabric are still being added, so for now these pictures show how they will look. The bonuses, menus and shattering work on all armor.
+
+The look depends on what the armor is for, and on how many plates it has.
+
+**Melee** gets thick, raised metal on the joints. The first plate covers the shoulders and knees. The others add elbows, hips, chest, back and shins.
+
+![Melee armor with 1, 2 and 3 plates, from the front and from behind](docs/images/looks/melee.png)
+
+**Ranged** gets solid metal plates on the joints, over hide in the colour of the armor. On the back they run in a V, so they still show next to a backpack.
+
+![Ranged armor with 1, 2 and 3 plates, from the front and from behind](docs/images/looks/ranged.png)
+
+**Mage** armor stays as it is. Each floating piece follows its own tilted oval, at its own speed and in its own direction. It wobbles and turns. While the player runs, the pieces move twice as fast and swing much more.
+
+![Plates floating around a player in mystic robes, with 1, 2 and 3 plates](docs/images/looks/mage.gif)
+
+![Three plates on the hat, body and legs while running](docs/images/looks/mage-running.gif)
+
+**Metal fabric** is the other choice for ranged and mage armor. Braided threads of metal, like carbon fiber, run through the armor. On dragonhide they follow the scales, and on robes they run straight down. Each layer of fabric adds a few more threads.
+
+![Braided metal threads on dragonhide and mystic robes, with 1, 2 and 3 layers of fabric and in every metal](docs/images/looks/fabric.png)
+
+**Blighted** plates and fabric are the cheap ones for the Wilderness. They look the same, but much darker.
+
+![Blighted plates on melee, ranged and mage armor](docs/images/looks/blighted.png)
+
+These pictures are drawn from the game files by a small program. They are not screenshots.
+
+## Earlier versions of the look
+
+**Version 1.** Small plates, placed wherever there was room.
+
+![Rune, black dragonhide and mystic armor with small plates on the chest, arms, legs, feet and head](docs/images/looks/version-1.png)
+
+_The hat also got one._
+
+**Version 2.** One suit of plates that fits every armor.
+
+![Torva, Bandos and Justiciar, each next to the same armor under a full suit of runite plates](docs/images/looks/version-2.png)
+
+_The spikes on the Bandos shoulder are still there, underneath._
+
+**Version 3.** The plates follow the outline of the armor.
+
+_Being drawn now. The pictures follow._
+
+The Old School RuneScape developers put a lot of love and taste into these sets. Every ridge on Torva and every spike on Bandos is there for a reason. Version 3 leaves them alone.
 
 ## The new items
 
-| Metal | Shards | Armor plate | Fortified plate | Studs | Enchanted plate | Defence | Enchanting adds |
-| --- | :---: | :---: | :---: | :---: | :---: | --- | --- |
-| Iron | ![Iron shards](docs/images/plates/iron_shards.png) | ![Iron armor plate](docs/images/plates/iron_armor_plate.png) | ![Iron fortified plate](docs/images/plates/iron_fortified_plate.png) | ![Sapphire studs](docs/images/plates/sapphire_studs.png) | ![Iron enchanted fortified plate](docs/images/plates/iron_enchanted.png) | +0.5 | +2 melee accuracy |
-| Steel | ![Steel shards](docs/images/plates/steel_shards.png) | ![Steel armor plate](docs/images/plates/steel_armor_plate.png) | ![Steel fortified plate](docs/images/plates/steel_fortified_plate.png) | ![Emerald studs](docs/images/plates/emerald_studs.png) | ![Steel enchanted fortified plate](docs/images/plates/steel_enchanted.png) | +1 | +4 melee accuracy |
-| Mithril | ![Mithril shards](docs/images/plates/mithril_shards.png) | ![Mithril armor plate](docs/images/plates/mithril_armor_plate.png) | ![Mithril fortified plate](docs/images/plates/mithril_fortified_plate.png) | ![Ruby studs](docs/images/plates/ruby_studs.png) | ![Mithril enchanted fortified plate](docs/images/plates/mithril_enchanted.png) | +1.5 | +2 melee accuracy, +2 strength |
-| Adamantite | ![Adamantite shards](docs/images/plates/adamantite_shards.png) | ![Adamantite armor plate](docs/images/plates/adamantite_armor_plate.png) | ![Adamantite fortified plate](docs/images/plates/adamantite_fortified_plate.png) | ![Diamond studs](docs/images/plates/diamond_studs.png) | ![Adamantite enchanted fortified plate](docs/images/plates/adamantite_enchanted.png) | +2 | +2 melee strength |
-| Runite | ![Runite shards](docs/images/plates/runite_shards.png) | ![Runite armor plate](docs/images/plates/runite_armor_plate.png) | ![Runite fortified plate](docs/images/plates/runite_fortified_plate.png) | ![Dragonstone studs](docs/images/plates/dragonstone_studs.png) | ![Runite enchanted fortified plate](docs/images/plates/runite_enchanted.png) | +2.5 | +4 melee strength |
+| Metal | Shards | Armor plate (unf) | Armor plate | Blighted plate | Studs | Armor plate (e) | Defence | Enchanting adds |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | --- | --- |
+| Iron | ![Iron shards](docs/images/plates/iron_shards.png) | ![Iron armor plate (unf)](docs/images/plates/iron_armor_plate.png) | ![Iron armor plate](docs/images/plates/iron_fortified_plate.png) | ![Blighted iron plate](docs/images/plates/iron_blighted.png) | ![Sapphire studs](docs/images/plates/sapphire_studs.png) | ![Iron armor plate (e)](docs/images/plates/iron_enchanted.png) | +0.5 | +2 melee accuracy |
+| Steel | ![Steel shards](docs/images/plates/steel_shards.png) | ![Steel armor plate (unf)](docs/images/plates/steel_armor_plate.png) | ![Steel armor plate](docs/images/plates/steel_fortified_plate.png) | ![Blighted steel plate](docs/images/plates/steel_blighted.png) | ![Emerald studs](docs/images/plates/emerald_studs.png) | ![Steel armor plate (e)](docs/images/plates/steel_enchanted.png) | +1 | +4 melee accuracy |
+| Mithril | ![Mithril shards](docs/images/plates/mithril_shards.png) | ![Mithril armor plate (unf)](docs/images/plates/mithril_armor_plate.png) | ![Mithril armor plate](docs/images/plates/mithril_fortified_plate.png) | ![Blighted mithril plate](docs/images/plates/mithril_blighted.png) | ![Ruby studs](docs/images/plates/ruby_studs.png) | ![Mithril armor plate (e)](docs/images/plates/mithril_enchanted.png) | +1.5 | +2 melee accuracy, +2 melee strength |
+| Adamantite | ![Adamantite shards](docs/images/plates/adamantite_shards.png) | ![Adamantite armor plate (unf)](docs/images/plates/adamantite_armor_plate.png) | ![Adamantite armor plate](docs/images/plates/adamantite_fortified_plate.png) | ![Blighted adamantite plate](docs/images/plates/adamantite_blighted.png) | ![Diamond studs](docs/images/plates/diamond_studs.png) | ![Adamantite armor plate (e)](docs/images/plates/adamantite_enchanted.png) | +2 | +2 melee strength |
+| Runite | ![Runite shards](docs/images/plates/runite_shards.png) | ![Runite armor plate (unf)](docs/images/plates/runite_armor_plate.png) | ![Runite armor plate](docs/images/plates/runite_fortified_plate.png) | ![Blighted runite plate](docs/images/plates/runite_blighted.png) | ![Dragonstone studs](docs/images/plates/dragonstone_studs.png) | ![Runite armor plate (e)](docs/images/plates/runite_enchanted.png) | +2.5 | +4 melee strength |
+
+Metal fabric has one kind for each dragon leather (green, blue, red and black) and one made of mystic cloth. It adds the same as a plate of that metal:
+
+| Metal | Fabric (black) | Blighted | Enchanted | Fabric (mystic) | Blighted | Enchanted |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Iron | ![Iron fabric (black)](docs/images/plates/iron_fabric_black.png) | ![Blighted iron fabric (black)](docs/images/plates/iron_blighted_fabric_black.png) | ![Iron fabric (black) (e)](docs/images/plates/iron_enchanted_fabric_black.png) | ![Iron fabric (mystic)](docs/images/plates/iron_fabric_mystic.png) | ![Blighted iron fabric (mystic)](docs/images/plates/iron_blighted_fabric_mystic.png) | ![Iron fabric (mystic) (e)](docs/images/plates/iron_enchanted_fabric_mystic.png) |
+| Steel | ![Steel fabric (black)](docs/images/plates/steel_fabric_black.png) | ![Blighted steel fabric (black)](docs/images/plates/steel_blighted_fabric_black.png) | ![Steel fabric (black) (e)](docs/images/plates/steel_enchanted_fabric_black.png) | ![Steel fabric (mystic)](docs/images/plates/steel_fabric_mystic.png) | ![Blighted steel fabric (mystic)](docs/images/plates/steel_blighted_fabric_mystic.png) | ![Steel fabric (mystic) (e)](docs/images/plates/steel_enchanted_fabric_mystic.png) |
+| Mithril | ![Mithril fabric (black)](docs/images/plates/mithril_fabric_black.png) | ![Blighted mithril fabric (black)](docs/images/plates/mithril_blighted_fabric_black.png) | ![Mithril fabric (black) (e)](docs/images/plates/mithril_enchanted_fabric_black.png) | ![Mithril fabric (mystic)](docs/images/plates/mithril_fabric_mystic.png) | ![Blighted mithril fabric (mystic)](docs/images/plates/mithril_blighted_fabric_mystic.png) | ![Mithril fabric (mystic) (e)](docs/images/plates/mithril_enchanted_fabric_mystic.png) |
+| Adamantite | ![Adamantite fabric (black)](docs/images/plates/adamantite_fabric_black.png) | ![Blighted adamantite fabric (black)](docs/images/plates/adamantite_blighted_fabric_black.png) | ![Adamantite fabric (black) (e)](docs/images/plates/adamantite_enchanted_fabric_black.png) | ![Adamantite fabric (mystic)](docs/images/plates/adamantite_fabric_mystic.png) | ![Blighted adamantite fabric (mystic)](docs/images/plates/adamantite_blighted_fabric_mystic.png) | ![Adamantite fabric (mystic) (e)](docs/images/plates/adamantite_enchanted_fabric_mystic.png) |
+| Runite | ![Runite fabric (black)](docs/images/plates/runite_fabric_black.png) | ![Blighted runite fabric (black)](docs/images/plates/runite_blighted_fabric_black.png) | ![Runite fabric (black) (e)](docs/images/plates/runite_enchanted_fabric_black.png) | ![Runite fabric (mystic)](docs/images/plates/runite_fabric_mystic.png) | ![Blighted runite fabric (mystic)](docs/images/plates/runite_blighted_fabric_mystic.png) | ![Runite fabric (mystic) (e)](docs/images/plates/runite_enchanted_fabric_mystic.png) |
 
 ## How it works
 
-1. Use bars on a furnace. Each bar becomes 5 shards.
-2. Combine 140 shards into an armor plate.
-3. Use the armor plate on an anvil to make a fortified plate.
-4. Optional: cut a gem into studs with a chisel, and cast that gem's enchant spell on the plate for an extra bonus.
-5. Use the plate on a piece of worn armor. The slot shows how much defence was added.
+**Plates** fit on melee, ranged and mage armor. They are made at an anvil with a hammer, and each bar gives the normal Smithing XP. The metal decides the Smithing level: iron 15, steel 30, mithril 50, adamantite 70, runite 85.
 
-A piece of armor holds up to 3 plates, and 3 pieces can be fortified at a time. It works on any armor except defenders. Each attack on the player has a 22.5% chance to break a plate. The armor itself stays as it is.
+1. Use bars on the anvil and pick what to make. Each bar becomes 5 shards or 1 armor plate (unf).
+2. Use the armor plate (unf) on the anvil to hammer shards into its channels:
+   - 10 shards make an armor plate. That is 3 bars in total.
+   - 5 shards make a blighted plate. That is 2 bars in total. It only works in the Wilderness, and it can't be enchanted.
 
-![Walkthrough: 28 bars become 140 shards, an armor plate and a fortified plate, which is enchanted and used on worn armor](docs/images/plates/walkthrough.gif)
+**Metal fabric** fits on ranged and mage armor. It takes a needle, 1 thread per fabric and shards:
 
-_This is a recording of [fortified-plates.html](fortified-plates.html), a page with a small copy of the rules. It is not game footage. To click through it, download that file and open it in a browser._
+| Made of | Fits on |
+| --- | --- |
+| 10 shards and 3 dragon leather | Ranged armor. Dragonhide needs leather of its own colour. On other armor, all fabric on one piece has to be the same colour. |
+| 10 shards and 2 mystic fabric | Mage armor |
+
+Blighted fabric takes 5 shards instead of 10. Mystic fabric comes from taking mystic pieces apart with shears: gloves and boots give 1, a hat 2, a robe bottom 8 and a robe top 12.
+
+**Enchanting** is optional. Use a chisel on a cut gem to make 4 studs. Cast that gem's enchant spell on the plate or fabric. Each enchant uses 4 studs and extra runes.
+
+**To put one on**, right-click a piece of armor and pick Fortify. This works on worn armor, on the equipment stats screen and in the inventory. A menu asks which one to use if several kinds fit. Using a plate or fabric on the armor works as well: click it, open the worn equipment tab and click the armor. The first one fitted decides its look. The slot shows how much defence was added, and the name of the piece ends in (f) until the last one is gone. A piece that already ends in (f), like Masori body (f), gets (f++). The normal Masori body gets (fortified), so that the two are not mixed up. Charged tomes and the devil's element keep their normal name while worn.
+
+The rules:
+
+- A piece of armor holds up to 3, in any mix. You can fortify up to 3 worn pieces. Armor in the inventory does not count for that. If you equip more that were fortified before, only 3 with working plates or fabric count. The order is body, legs, shield, head, hands and feet.
+- It works on head, body, legs, shield, hands and feet armor with any attack or defence bonus, except defenders. Plain clothing can't be fortified.
+- Each melee, ranged or magic hit has one 22.5% chance to break one off, including a hit of 0. It picks an active piece at random and breaks the last working plate or fabric on it. On average 3 last about 13 hits.
+- Putting one on is like eating: the next one has to wait 2 game ticks (1.2 seconds), and the next attack comes 2 ticks later.
+- Right-click the armor and pick Unfortify to get the last one back, in the same three places. If a piece holds both plates and fabric, the first one fitted decides which kind comes off. You need a free inventory slot. This takes as long as putting one on.
+- Blighted plates and fabric do nothing outside the Wilderness and cannot shatter there. They cannot be enchanted.
+- Shops don't buy armor while there are plates or fabric on it.
+- When the last one on a piece breaks, it bursts into shrapnel with a blast of fire around the player. This does no damage, and the armor itself stays as it is.
+
+Shards are magically volatile. Normal armor is one solid piece of metal and can't hold them. These plates have channels that can, and the fabric holds them between its threads.
+
+![Walkthrough: bars become shards and armor plates on an anvil, the shards go into the plates, and the plates are enchanted and put on worn armor](docs/images/plates/walkthrough.gif)
+
+_This is a recording of [fortified-plates.html](fortified-plates.html), a page with a small copy of the rules and a viewer for all the looks. It is not game footage. To click through it, download that file and open it in a browser._
 
 ## Try it in the game
 
