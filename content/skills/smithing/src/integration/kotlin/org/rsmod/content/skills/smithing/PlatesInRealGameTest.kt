@@ -134,7 +134,7 @@ class PlatesInRealGameTest {
         tick()
         assertNull(player.inv[slot])
         assertEquals(listOf(Fortification.Runite), player.plates(Wearpos.Torso))
-        assertEquals("+2.5", player.shownNumbers().last())
+        assertEquals("+3", player.shownNumbers().last())
         val after = bonuses(player)
         assertEquals(before.defStab + 3, after.defStab)
         assertEquals(before.defMagic + 3, after.defMagic)
@@ -213,9 +213,9 @@ class PlatesInRealGameTest {
             )
         assertEquals(kinds, player.plates(Wearpos.Torso)) { "Messages: ${player.messages()}" }
         val after = bonuses(player)
-        assertEquals(before.defStab + 8, after.defStab)
+        assertEquals(before.defStab + 9, after.defStab)
         assertEquals(before.meleeStr + 4, after.meleeStr)
-        assertEquals("+7.5", player.shownNumbers().last())
+        assertEquals("+9", player.shownNumbers().last())
 
         // The client is sent the copy that is fortified with three pieces of fabric.
         val solid = fortified(body, List(3) { Fortification.Runite })
@@ -439,11 +439,11 @@ class PlatesInRealGameTest {
             println("$style: $count hits in $MEASURED_TICKS ticks broke ${broken[style]} plates.")
             assertTrue(count > MEASURED_TICKS / 10) { "$style only hit $count times" }
             val share = 100.0 * broken.getValue(style) / count
-            assertTrue(share in 13.0..32.0) { "$style: $share% of the hits broke a plate" }
+            assertTrue(share in 5.0..21.0) { "$style: $share% of the hits broke a plate" }
         }
         val percent = 100.0 * broken.values.sum() / fights.sumOf { hits.getValue(it.second.slotId) }
         println("That is %.1f%% of all hits.".format(percent))
-        assertTrue(percent in 14.0..31.0) { "$percent% of all hits broke a plate" }
+        assertTrue(percent in 7.0..19.0) { "$percent% of all hits broke a plate" }
     }
 
     @Test
@@ -460,7 +460,7 @@ class PlatesInRealGameTest {
         }
         val border = player.messages().filter { "the Wilderness" in it }
         assertEquals(2, border.size) { "Messages: ${player.messages()}" }
-        assertEquals("+2.5", player.shownNumbers().last())
+        assertEquals("+3", player.shownNumbers().last())
     }
 
     @Test
@@ -671,7 +671,7 @@ class PlatesInRealGameTest {
         tick()
         player.send(get<If3ButtonHandler>(), If3Button(component("wornitems:equipment"), -1, -1, 1))
         tick()
-        assertEquals("Stab: +${without + 5}", player.shownDefence())
+        assertEquals("Stab: +${without + 6}", player.shownDefence())
         for (extra in listOf(3, 0)) {
             player.takeOff("equipment:slot4")
             tick(2)

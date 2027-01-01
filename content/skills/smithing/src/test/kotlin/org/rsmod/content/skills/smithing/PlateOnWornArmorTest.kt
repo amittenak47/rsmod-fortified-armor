@@ -37,9 +37,9 @@ class PlateOnWornArmorTest {
         assertEquals(listOf(Fortification.Runite), game.plates(Wearpos.Torso))
         assertNull(game.player.inv[0])
         assertEquals(TestGame.PLATEBODY, game.player.worn[Wearpos.Torso.slot]?.id)
-        assertEquals("+2.5" to GREEN, game.shownNumbers().last())
+        assertEquals("+3" to GREEN, game.shownNumbers().last())
         assertEquals(
-            "You fortify your rune_platebody. It now has 1 of 3 plates: +2.5 defence.",
+            "You fortify your rune_platebody. It now has 1 of 3 plates: +3 defence.",
             game.messages().last(),
         )
     }
@@ -65,15 +65,15 @@ class PlateOnWornArmorTest {
             )
         assertEquals(expected, game.plates(Wearpos.Torso))
         assertEquals(listOf(null, null, null, plates[3].id), (0..3).map { game.player.inv[it]?.id })
-        assertEquals(listOf("+2.5" to GREEN, "+3.5" to CYAN, "+5" to CYAN), game.shownNumbers())
+        assertEquals(listOf("+3" to GREEN, "+4.5" to CYAN, "+6.5" to CYAN), game.shownNumbers())
         assertEquals(
             "Your rune_platebody (f) already has 3 plates on it. It can't hold any more.",
             game.messages().last(),
         )
 
         val bonuses = game.get(WornBonuses::class.java).calculate(game.player)
-        assertEquals(5, bonuses.defStab)
-        assertEquals(5, bonuses.defMagic)
+        assertEquals(7, bonuses.defStab)
+        assertEquals(7, bonuses.defMagic)
         assertEquals(6, bonuses.offStab)
         assertEquals(6, bonuses.offSlash)
         assertEquals(6, bonuses.offCrush)
@@ -150,7 +150,7 @@ class PlateOnWornArmorTest {
             "You take a plate off your rune_platebody (f). It has 2 of 3 plates left.",
             game.messages().last(),
         )
-        assertEquals("+3.5" to CYAN, game.shownNumbers().last())
+        assertEquals("+4.5" to CYAN, game.shownNumbers().last())
 
         // This takes as long as putting one on.
         game.takeOffWorn(Wearpos.Torso, wait = 1)
@@ -222,7 +222,7 @@ class PlateOnWornArmorTest {
         assertEquals(1, game.plates(Wearpos.Torso).size)
         assertEquals(12, strength())
         // The legs, helmet and boots, and then the body that was put on. The boots stop counting.
-        val numbers = listOf("+2.5" to CYAN, "+2.5" to CYAN, "+2.5" to GREY, "+2.5" to CYAN)
+        val numbers = listOf("+3" to CYAN, "+3" to CYAN, "+3" to GREY, "+3" to CYAN)
         assertEquals(numbers, game.shownNumbers())
         assertEquals(
             "Only 3 fortified pieces of armor count at a time. " +
@@ -234,7 +234,7 @@ class PlateOnWornArmorTest {
         val torso = Wearpos.Torso.slot
         game.get(WornUnequipOp::class.java).unequip(player, torso, player.worn, player.inv)
         assertEquals(12, strength())
-        assertEquals(List(3) { "+2.5" to CYAN } + ("" to GREEN), game.shownNumbers())
+        assertEquals(List(3) { "+3" to CYAN } + ("" to GREEN), game.shownNumbers())
         assertEquals(emptyList<String>(), game.messages())
     }
 
@@ -271,7 +271,7 @@ class PlateOnWornArmorTest {
         game.get(HeldEquipOp::class.java).equip(player, invSlot = 0, player.inv)
         assertNull(player.inv[0])
         assertEquals(listOf(Fortification.EnchantedRunite), game.plates(Wearpos.Torso))
-        assertEquals("+2.5" to CYAN, game.shownNumbers().last())
+        assertEquals("+3" to CYAN, game.shownNumbers().last())
         assertEquals(4, game.get(WornBonuses::class.java).calculate(player).meleeStr)
     }
 
@@ -282,14 +282,14 @@ class PlateOnWornArmorTest {
         game.useOnWorn(slot = 0, Wearpos.Torso)
         game.useOnWorn(slot = 1, Wearpos.Torso)
 
-        game.random.nextDouble = { 0.225 }
+        game.random.nextDouble = { 0.125 }
         game.attack()
         assertEquals(2, game.plates(Wearpos.Torso).size)
 
-        game.random.nextDouble = { 0.2249 }
+        game.random.nextDouble = { 0.1249 }
         game.attack()
         assertEquals(listOf(Fortification.Iron), game.plates(Wearpos.Torso))
-        assertEquals("+0.5" to GREEN, game.shownNumbers().last())
+        assertEquals("+1" to GREEN, game.shownNumbers().last())
         assertEquals(
             "A plate on your rune_platebody (f) shatters! It has 1 of 3 plates left.",
             game.messages().last(),
@@ -318,7 +318,7 @@ class PlateOnWornArmorTest {
         }
         assertEquals(
             "You fortify your rune_platebody (f). It now has 2 of 3 plates: " +
-                "+3 defence, +4 melee strength.",
+                "+4 defence, +4 melee strength.",
             game.messages().last(),
         )
 
@@ -368,7 +368,7 @@ class PlateOnWornArmorTest {
         game.moveTo(EDGEVILLE)
 
         game.useOnWorn(slot = 0, Wearpos.Torso)
-        assertEquals("+2.5" to GREY, game.shownNumbers().last())
+        assertEquals("+3" to GREY, game.shownNumbers().last())
         assertEquals(0, defence())
         assertEquals(
             "The blighted plate does nothing until you enter the Wilderness.",
@@ -379,12 +379,12 @@ class PlateOnWornArmorTest {
         assertEquals(1, game.plates(Wearpos.Torso).size)
 
         game.useOnWorn(slot = 1, Wearpos.Torso)
-        assertEquals("+0.5" to GREEN, game.shownNumbers().last())
+        assertEquals("+1" to GREEN, game.shownNumbers().last())
         assertEquals(1, defence())
 
         game.moveTo(WILDERNESS)
-        assertEquals("+3" to GREEN, game.shownNumbers().last())
-        assertEquals(3, defence())
+        assertEquals("+4" to GREEN, game.shownNumbers().last())
+        assertEquals(4, defence())
         assertEquals(
             "You enter the Wilderness, and your blighted plates start to work.",
             game.messages().last(),
@@ -395,14 +395,14 @@ class PlateOnWornArmorTest {
         assertEquals(messages, game.messages().size)
 
         game.moveTo(EDGEVILLE)
-        assertEquals("+0.5" to GREEN, game.shownNumbers().last())
+        assertEquals("+1" to GREEN, game.shownNumbers().last())
         assertEquals(
             "You leave the Wilderness, and your blighted plates stop working.",
             game.messages().last(),
         )
         game.attack()
         assertEquals(listOf(Fortification.BlightedRunite), game.plates(Wearpos.Torso))
-        assertEquals("+2.5" to GREY, game.shownNumbers().last())
+        assertEquals("+3" to GREY, game.shownNumbers().last())
 
         game.moveTo(WILDERNESS)
         game.attack()

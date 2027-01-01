@@ -136,7 +136,7 @@ public object FortifiedArmor {
     public fun defenceText(fortifications: List<Fortification>): String =
         defence(fortifications).toString().removeSuffix(".0")
 
-    /** Describes what [fortifications] add up to. (e.g., `+2.5 defence, +4 melee strength`) */
+    /** Describes what [fortifications] add up to. (e.g., `+3 defence, +4 melee strength`) */
     public fun describe(fortifications: List<Fortification>): String {
         val defence = "+${defenceText(fortifications)} defence"
         val bonuses =

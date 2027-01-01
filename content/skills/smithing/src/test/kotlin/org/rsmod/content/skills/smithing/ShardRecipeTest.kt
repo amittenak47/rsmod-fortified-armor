@@ -78,19 +78,19 @@ class ShardRecipeTest {
     }
 
     @Test
-    fun `a plate breaks off 22 and a half percent of attacks`() {
-        assertEquals(22.5, ShardRecipe.SHATTER_PERCENT)
+    fun `a plate breaks off 12 and a half percent of attacks`() {
+        assertEquals(12.5, ShardRecipe.SHATTER_PERCENT)
     }
 
     @Test
     fun `better metals give more defence, and an enchanted plate gives as much as a normal one`() {
         val expected =
             mapOf(
-                "iron" to 0.5,
-                "steel" to 1.0,
-                "mithril" to 1.5,
-                "adamantite" to 2.0,
-                "runite" to 2.5,
+                "iron" to 1.0,
+                "steel" to 1.5,
+                "mithril" to 2.0,
+                "adamantite" to 2.5,
+                "runite" to 3.0,
             )
         val normal = ShardMetal.entries.associate { it.displayName to it.fortification.defence }
         val enchanted =

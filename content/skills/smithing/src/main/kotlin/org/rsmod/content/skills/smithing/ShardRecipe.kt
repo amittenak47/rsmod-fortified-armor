@@ -64,7 +64,7 @@ internal object ShardRecipe {
     const val CYCLES_PER_FITTING = 2
 
     /** The chance that an attack breaks a plate off, out of 100. */
-    const val SHATTER_PERCENT = 22.5
+    const val SHATTER_PERCENT = 12.5
 
     /**
      * The runes needed to enchant a plate, based on the [count] that the normal spell needs of the

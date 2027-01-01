@@ -106,14 +106,14 @@ class ArmorFortifyingTest {
     }
 
     @Test
-    fun `about 22 and a half percent of attacks break a plate off`() {
+    fun `about 12 and a half percent of attacks break a plate off`() {
         val worn = worn(Wearpos.Torso to listOf(Fortification.Iron))
         val random = seeded()
         val attacks = 80_000
         val shattered =
             (1..attacks).count { ArmorFortifying.rollShatter(worn, false, random) != null }
         val percentage = 100.0 * shattered / attacks
-        assertTrue(abs(percentage - 22.5) < 0.5) { "Was $percentage%." }
+        assertTrue(abs(percentage - 12.5) < 0.5) { "Was $percentage%." }
     }
 
     @Test

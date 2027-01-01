@@ -190,14 +190,14 @@ class MetalFabricTest {
         val name = "Black d'hide body"
         game.useOnWorn(slot = 0, Wearpos.Torso)
         assertEquals(
-            "You fortify your $name. It now has 1 of 3 layers of fabric: +2.5 defence.",
+            "You fortify your $name. It now has 1 of 3 layers of fabric: +3 defence.",
             game.messages().last(),
         )
         game.useOnWorn(slot = 1, Wearpos.Torso)
         game.useOnWorn(slot = 2, Wearpos.Torso)
         assertEquals(
             "You fortify your $name (f). It now has 3 of 3 plates and layers: " +
-                "+7.5 defence, +8 melee strength.",
+                "+9 defence, +8 melee strength.",
             game.messages().last(),
         )
         val kinds =
@@ -208,7 +208,7 @@ class MetalFabricTest {
             )
         assertEquals(kinds, game.plates())
         val after = game.get(WornBonuses::class.java).calculate(game.player)
-        assertEquals(before.defStab + 8, after.defStab)
+        assertEquals(before.defStab + 9, after.defStab)
         assertEquals(8, after.meleeStr)
 
         game.player.inv[0] = InvObj(black.normal)

@@ -53,7 +53,7 @@ to make an armor plate, or 5 to make a blighted plate. That is 3 bars or 2 bars 
 Hammering shards into a plate gives no XP.
 
 The fabric gives the same bonuses as a plate of the same metal. The limits stay the same too: 3 per
-piece and 3 active pieces. Each hit has one 22.5% chance to shatter the last working plate or
+piece and 3 active pieces. Each hit has one 12.5% chance to shatter the last working plate or
 fabric on a random active piece. Blighted ones only work and shatter in the Wilderness.
 Use a chisel on a cut gem to make 4 studs. Cast the matching enchant spell on normal fabric or
 a normal plate. Each enchant uses 4 studs and extra runes. Blighted ones cannot be enchanted.

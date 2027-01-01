@@ -66,11 +66,11 @@ class SaveFortifiedArmorTest {
         assertEquals(expected, FortifiedArmor.fortifications(worn, Wearpos.Torso))
 
         val bonuses = game.get(WornBonuses::class.java).calculate(loaded)
-        assertEquals(listOf(4, 4, 4), listOf(bonuses.defStab, bonuses.offStab, bonuses.meleeStr))
+        assertEquals(listOf(6, 4, 4), listOf(bonuses.defStab, bonuses.offStab, bonuses.meleeStr))
 
         game.client.sent.clear()
         game.logIn(loaded)
-        assertEquals(listOf("+4" to 0x00ffff), game.shownNumbers())
+        assertEquals(listOf("+5.5" to 0x00ffff), game.shownNumbers())
     }
 
     private fun pipeline(player: Player): CharacterInventoryPipeline {
