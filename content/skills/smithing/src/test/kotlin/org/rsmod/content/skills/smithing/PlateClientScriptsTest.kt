@@ -2,16 +2,17 @@ package org.rsmod.content.skills.smithing
 
 import io.netty.buffer.Unpooled
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.rsmod.api.cache.types.clientscript.ClientScriptTypeDecoder
 import org.rsmod.content.skills.smithing.configs.PlateClientScripts
 import org.rsmod.game.type.clientscript.UnpackedClientScriptType
+import org.rsmod.game.type.obj.FortifiedObjs
+import org.rsmod.game.type.obj.FortifiedObjs.UNFORTIFY_PARAM
 
 /** Runs the compiled client scripts and records the client commands that they use. */
 class PlateClientScriptsTest {
-    private val inventory = TestSymbols.components.getValue("inventory:items")
     private val wornTorso = TestSymbols.components.getValue("wornitems:slot4")
-    private val objs = TestSymbols.objs
 
     @Test
     fun `the number is written in the bottom right corner in the given colour`() {
@@ -38,44 +39,47 @@ class PlateClientScriptsTest {
     }
 
     @Test
-    fun `selecting a normal or enchanted fortified plate opens the worn equipment tab`() {
-        for (metal in listOf("iron", "steel", "mithril", "adamantite", "runite")) {
-            for (kind in listOf("fortified_plate", "enchanted_fortified_plate")) {
-                val calls = select(objs.getValue("${metal}_$kind"))
-                val expected =
-                    listOf(
-                        "cc_find($inventory, 11)",
-                        "cc_setoutline(2)",
-                        "inv_getobj(93, 11)",
-                        "~toplevel_sidebutton_switch(4)",
-                    )
-                assertEquals(expected, calls) { "$metal $kind" }
+    fun `a click on a worn slot can say something else`() {
+        val calls = run("[clientscript,wear_remove_option]", wornTorso, text = "Fortify")
+        assertEquals(listOf("if_setop(1, $wornTorso, Fortify)"), calls)
+    }
+
+    @Test
+    fun `the three scripts of the game show both new options right before Examine`() {
+        val cases =
+            mapOf(
+                "[proc,inventory_setophelds]" to CC_SETOP,
+                "[proc,wear_updateslot]" to IF_SETOP,
+                "[proc,interface_inv_draw_slot_big]" to CC_SETOP,
+            )
+        for ((name, setOp) in cases) {
+            val script = load(name)
+            val examine = script.stringOperands.indexOfFirst { it == "Examine" }
+            val params = script.intOperands.indices.filter { script.commands[it] == OC_PARAM }
+            val added = params.filter { it < examine }.takeLast(2)
+            assertEquals(2, added.size) { name }
+            val shown =
+                added.map { at ->
+                    val end = (at..at + 2).first { script.commands[it] == setOp }
+                    check(end < examine)
+                    script.intOperands[at - 3] to script.intOperands[at - 1]
+                }
+            val expected = listOf(8 to FortifiedObjs.FORTIFY_PARAM, 9 to UNFORTIFY_PARAM)
+            assertEquals(expected, shown) { name }
+        }
+    }
+
+    @Test
+    fun `no script jumps to a place outside of it`() {
+        for (name in
+            listOf("inventory_setophelds", "wear_updateslot", "interface_inv_draw_slot_big")) {
+            val script = load("[proc,$name]")
+            val jumps = script.commands.indices.filter { script.commands[it] in JUMPS }
+            for (at in jumps) {
+                assertTrue(at + 1 + script.intOperands[at] in script.commands.indices) { name }
             }
         }
     }
-
-    @Test
-    fun `selecting anything else only draws the outline, like before`() {
-        val others = listOf("iron_armor_plate", "runite_shards", "sapphire_studs", "rune_platebody")
-        for (obj in others.map(objs::getValue) + -1) {
-            assertEquals(outlineOnly(inventory, 2), select(obj).filter { "inv_getobj" !in it })
-        }
-    }
-
-    @Test
-    fun `dropping the selection, or selecting in another place, does not switch tabs`() {
-        val plate = objs.getValue("runite_fortified_plate")
-        val bank = TestSymbols.components.getValue("bankside:items")
-        assertEquals(outlineOnly(inventory, 1), run(OUTLINE, inventory, 11, 1, obj = plate))
-        assertEquals(outlineOnly(bank, 2), run(OUTLINE, bank, 11, 2, obj = plate))
-        val missing = run(OUTLINE, inventory, 11, 2, obj = plate, slotExists = false)
-        assertEquals(listOf("cc_find($inventory, 11)"), missing)
-    }
-
-    private fun outlineOnly(component: Int, outline: Int) =
-        listOf("cc_find($component, 11)", "cc_setoutline($outline)")
-
-    private fun select(obj: Int): List<String> = run(OUTLINE, inventory, 11, 2, obj = obj)
 
     private fun load(name: String): UnpackedClientScriptType {
         val input = checkNotNull(PlateClientScripts::class.java.getResourceAsStream("cs2/$name"))
@@ -87,7 +91,6 @@ class PlateClientScriptsTest {
         name: String,
         vararg args: Int,
         text: String? = null,
-        obj: Int = -1,
         slotExists: Boolean = true,
     ): List<String> {
         val script = load(name)
@@ -109,16 +112,11 @@ class PlateClientScriptsTest {
             val operand = script.intOperands[pc]
             when (val command = script.commands[pc]) {
                 0 -> ints += operand
-                7 -> if (ints.removeLast() != ints.removeLast()) pc += operand
                 8 -> if (ints.removeLast() == ints.removeLast()) pc += operand
                 21 -> break
                 33 -> ints += locals[operand]
                 34 -> locals[operand] = ints.removeLast()
                 35 -> strings += listOfNotNull(text)[operand]
-                40 -> {
-                    assertEquals(SIDEBUTTON_SWITCH, operand)
-                    call("~toplevel_sidebutton_switch", 1)
-                }
                 100 -> call("cc_create", 4)
                 200 -> {
                     call("cc_find", 2)
@@ -131,10 +129,9 @@ class PlateClientScriptsTest {
                 1113 -> call("cc_settextfont", 1)
                 1114 -> call("cc_settextalign", 3)
                 1115 -> call("cc_settextshadow", 1)
-                1116 -> call("cc_setoutline", 1)
-                3301 -> {
-                    call("inv_getobj", 2)
-                    ints += obj
+                IF_SETOP -> {
+                    val component = ints.removeLast()
+                    calls += "if_setop(${ints.removeLast()}, $component, ${strings.removeLast()})"
                 }
                 else -> error("Unexpected command: $command")
             }
@@ -146,7 +143,9 @@ class PlateClientScriptsTest {
 
     private companion object {
         private const val WORN_TEXT = "[clientscript,wear_fortified_level]"
-        private const val OUTLINE = "[clientscript,cc_outline_swapper]"
-        private const val SIDEBUTTON_SWITCH = 915
+        private const val CC_SETOP = 1300
+        private const val IF_SETOP = 2300
+        private const val OC_PARAM = 6515
+        private val JUMPS = setOf(6, 7, 8, 9, 10, 31, 32)
     }
 }

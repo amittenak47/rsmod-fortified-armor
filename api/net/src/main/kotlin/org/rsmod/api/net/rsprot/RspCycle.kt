@@ -26,6 +26,7 @@ import org.rsmod.game.region.Region
 import org.rsmod.game.region.zone.RegionZoneCopy
 import org.rsmod.game.seq.EntitySeq
 import org.rsmod.game.spot.EntitySpotanim
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.obj.Wearpos
 import org.rsmod.map.CoordGrid
@@ -396,7 +397,8 @@ class RspCycle(
                 continue
             }
             val objType = objTypes[obj]
-            info.setWornObj(wearpos.slot, obj.id, objType.wearpos2, objType.wearpos3)
+            val clientId = FortifiedObjs.clientId(obj)
+            info.setWornObj(wearpos.slot, clientId, objType.wearpos2, objType.wearpos3)
         }
     }
 }

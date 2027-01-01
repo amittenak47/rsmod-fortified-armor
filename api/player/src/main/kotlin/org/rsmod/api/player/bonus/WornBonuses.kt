@@ -6,6 +6,7 @@ import org.rsmod.api.config.constants
 import org.rsmod.api.config.refs.categories
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.config.refs.varps
+import org.rsmod.api.player.Wilderness
 import org.rsmod.api.player.hands
 import org.rsmod.api.player.hat
 import org.rsmod.api.player.legs
@@ -151,24 +152,22 @@ public class WornBonuses @Inject constructor(private val objTypes: ObjTypeList) 
             prayer += type.param(params.item_prayer_bonus)
             undead += type.param(params.bonus_undead_buff)
             slayer += type.param(params.bonus_slayer_buff)
-            undeadMeleeOnly = type.param(params.bonus_undead_meleeonly)
-            slayerMeleeOnly = type.param(params.bonus_slayer_meleeonly)
+            undeadMeleeOnly = undeadMeleeOnly || type.param(params.bonus_undead_meleeonly)
+            slayerMeleeOnly = slayerMeleeOnly || type.param(params.bonus_slayer_meleeonly)
         }
 
-        val fortifiedDefence = FortifiedArmor.wornDefence(player.worn)
+        val plates = FortifiedArmor.activeFortifications(player.worn, player.coords in Wilderness)
+        val fortifiedDefence = FortifiedArmor.wornDefence(plates)
         defStab += fortifiedDefence
         defSlash += fortifiedDefence
         defCrush += fortifiedDefence
         defRange += fortifiedDefence
         defMagic += fortifiedDefence
-        for (wearpos in FortifiedArmor.activeWearpos(player.worn)) {
-            val obj = player.worn[wearpos.slot]
-            for (fortification in FortifiedArmor.fortifications(obj, wearpos)) {
-                offStab += fortification.meleeAccuracy
-                offSlash += fortification.meleeAccuracy
-                offCrush += fortification.meleeAccuracy
-                meleeStr += fortification.meleeStrength
-            }
+        for (plate in plates) {
+            offStab += plate.meleeAccuracy
+            offSlash += plate.meleeAccuracy
+            offCrush += plate.meleeAccuracy
+            meleeStr += plate.meleeStrength
         }
 
         // TODO: Apply toxic blowpipe dart bonuses.

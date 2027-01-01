@@ -42,6 +42,7 @@ dependencies {
     integrationImplementation(projects.api.hitPlugin)
     integrationImplementation(projects.api.net)
     integrationImplementation(projects.engine.coroutine)
+    testImplementation(projects.api.testing.testCapture)
     testImplementation(projects.api.testing.testFactory)
     testImplementation(projects.api.testing.testParams)
 }

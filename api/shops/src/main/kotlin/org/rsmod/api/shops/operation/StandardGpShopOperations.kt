@@ -8,6 +8,8 @@ import org.rsmod.api.config.refs.params
 import org.rsmod.api.invtx.invTransaction
 import org.rsmod.api.invtx.select
 import org.rsmod.api.market.MarketPrices
+import org.rsmod.api.player.bonus.Fortification
+import org.rsmod.api.player.bonus.FortifiedArmor
 import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.objExamine
 import org.rsmod.api.shops.cost.StandardGpCostCalculations
@@ -20,6 +22,7 @@ import org.rsmod.game.shop.Shop
 import org.rsmod.game.type.obj.ObjType
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.obj.UnpackedObjType
+import org.rsmod.game.type.obj.Wearpos
 import org.rsmod.objtx.TransactionResult
 
 private typealias CostCalculation = StandardGpCostCalculations
@@ -171,6 +174,10 @@ constructor(
             return
         }
 
+        if (player.refuseFortified(obj)) {
+            return
+        }
+
         val shopCurrentObjCount = shopInv.count(objType)
         val shopInitialObjCount = shopInv.initialStockCount(objType)
         val value =
@@ -212,7 +219,15 @@ constructor(
             return
         }
 
-        val invCappedRequest = min(sideInv.count(obj, objType), request)
+        if (player.refuseFortified(obj)) {
+            return
+        }
+
+        // Every slot holds a single obj, unless they are stacked in one slot.
+        val sellSlots = if (objType.isStackable) listOf(slot) else sideInv.sameObjSlots(slot)
+        val sellPerSlot = if (objType.isStackable) obj.count else 1
+
+        val invCappedRequest = min(sellSlots.size * sellPerSlot, request)
         if (invCappedRequest == 0) {
             return
         }
@@ -237,10 +252,13 @@ constructor(
             player.invTransaction(sideInv) {
                 val inv = select(sideInv)
                 val shop = select(shop.inv)
-                delete {
-                    this.from = inv
-                    this.obj = obj.id
-                    this.strictCount = count
+                for (sellSlot in sellSlots.take(count)) {
+                    delete {
+                        this.from = inv
+                        this.obj = obj.id
+                        this.strictCount = min(count, sellPerSlot)
+                        this.strictSlot = sellSlot
+                    }
                 }
                 insert {
                     this.into = shop
@@ -260,6 +278,36 @@ constructor(
             restockProcess += shopInv
         }
     }
+
+    /**
+     * Returns the slots of everything that is the same as the obj in [slot], starting with that
+     * one. Armor with plates on it has the same id as armor without, but it is left out, because it
+     * can not be sold.
+     */
+    private fun Inventory.sameObjSlots(slot: Int): List<Int> {
+        val obj = getValue(slot)
+        val slots = mapSlots { _, other ->
+            other?.id == obj.id && fortificationsOn(other).isEmpty()
+        }
+        return slots.sortedBy { (it - slot).mod(size) }
+    }
+
+    /**
+     * A shop only knows the normal armor, so the plates would be gone without any payment for them.
+     * That is why they have to come off first.
+     */
+    private fun Player.refuseFortified(obj: InvObj): Boolean {
+        val fortifications = fortificationsOn(obj)
+        if (fortifications.isEmpty()) {
+            return false
+        }
+        val name = FortifiedArmor.pluralName(fortifications)
+        mes("You can't sell this while it has $name on it. Unfortify it first.")
+        return true
+    }
+
+    private fun fortificationsOn(obj: InvObj): List<Fortification> =
+        FortifiedArmor.fortifications(obj, Wearpos[objTypes[obj].wearpos1])
 
     override fun examineDesc(player: Player, inv: Inventory, shop: Shop, slot: Int) {
         val obj = inv[slot] ?: return

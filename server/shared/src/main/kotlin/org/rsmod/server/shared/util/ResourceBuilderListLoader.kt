@@ -10,6 +10,7 @@ import org.rsmod.api.type.builders.map.tile.MapTileBuilder
 import org.rsmod.api.type.builders.model.ModelBuilder
 import org.rsmod.api.type.builders.resource.ResourceTypeBuilder
 import org.rsmod.api.type.builders.resource.TypeResourcePack
+import org.rsmod.api.type.builders.synth.SynthBuilder
 import org.rsmod.server.shared.loader.ResourceTypeBuilderLoader
 
 object ResourceBuilderListLoader {
@@ -27,6 +28,7 @@ object ResourceBuilderListLoader {
         val maps = MapBuilderList(areas, locs, tiles, npcs, objs)
         val clientscripts = builders.filterIsInstance<ClientScriptBuilder>()
         val models = builders.filterIsInstance<ModelBuilder>()
-        return TypeResourcePack(maps, clientscripts, models)
+        val synths = builders.filterIsInstance<SynthBuilder>()
+        return TypeResourcePack(maps, clientscripts, models, synths)
     }
 }

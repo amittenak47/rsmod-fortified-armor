@@ -31,6 +31,7 @@ constructor(
     private val objTypes: ObjTypeList,
     private val unequipOp: WornUnequipOp,
     private val marketPrices: MarketPrices,
+    private val fortifyInteractions: FortifyInteractions,
 ) {
     private val logger = InlineLogger()
 
@@ -90,6 +91,9 @@ constructor(
         type: UnpackedObjType,
         op: IfButtonOp,
     ) {
+        if (fortifyInteractions.interact(access, worn, wornSlot, op)) {
+            return
+        }
         if (!objectVerify(access.player, worn, obj, type, op)) {
             return
         }

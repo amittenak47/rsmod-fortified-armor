@@ -161,6 +161,16 @@ public object ObjTypeEncoder {
                 }
             }
 
+            if (retexS.isNotEmpty()) {
+                check(retexS.size == retexD.size)
+                data.writeByte(41)
+                data.writeByte(retexS.size)
+                for (i in retexS.indices) {
+                    data.writeShort(retexS[i].toInt())
+                    data.writeShort(retexD[i].toInt())
+                }
+            }
+
             if (shiftclickiop != ObjTypeBuilder.DEFAULT_SHIFTCLICKIOP) {
                 data.writeByte(42)
                 data.writeByte(shiftclickiop)

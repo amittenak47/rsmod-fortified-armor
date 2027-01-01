@@ -245,7 +245,7 @@ class GameServer(private val skipTypeVerificationOverride: Boolean? = null) :
                 injector.getInstance(ResourceTypeBuilderLoader::class.java)
             )
         val clientResources = injector.getInstance(TypeUpdaterClientResources::class.java)
-        clientResources.updateAll(resources.clientscripts, resources.models)
+        clientResources.updateAll(resources.clientscripts, resources.models, resources.synths)
     }
 
     private fun cleanUpTypeResolver(injector: Injector) {

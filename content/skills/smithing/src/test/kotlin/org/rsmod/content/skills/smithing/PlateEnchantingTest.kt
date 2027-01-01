@@ -29,11 +29,11 @@ class PlateEnchantingTest {
 
     @Test
     fun `every plate takes the spell of its own gem and no other`() {
-        for (metal in ShardMetal.entries) {
+        for (plate in Reinforcement.entries) {
             for (gem in StudGem.entries) {
                 val expected =
-                    if (metal.gem == gem) Result.Allowed(metal) else Result.WrongSpell(metal)
-                assertEquals(expected, PlateEnchanting.check(gem, metal.fortifiedPlate, 4))
+                    if (plate.metal.gem == gem) Result.Allowed(plate) else Result.WrongSpell(plate)
+                assertEquals(expected, PlateEnchanting.check(gem, plate.normal, 4))
             }
         }
         assertEquals(ShardMetal.entries.size, ShardMetal.entries.map { it.gem }.toSet().size)
@@ -41,17 +41,34 @@ class PlateEnchantingTest {
 
     @Test
     fun `three studs are not enough`() {
-        for (metal in ShardMetal.entries) {
-            val result = PlateEnchanting.check(metal.gem, metal.fortifiedPlate, 3)
-            assertEquals(Result.NotEnoughStuds(3), result)
+        for (plate in Reinforcement.entries) {
+            val result = PlateEnchanting.check(plate.metal.gem, plate.normal, 3)
+            assertEquals(Result.NotEnoughStuds(plate, 3), result)
         }
     }
 
     @Test
-    fun `an armor plate or a plate that is already enchanted can not be enchanted`() {
+    fun `an unfinished plate or a plate that is already enchanted can not be enchanted`() {
         for (metal in ShardMetal.entries) {
-            for (obj in listOf(metal.armorPlate, metal.enchantedPlate, metal.shards, metal.bar)) {
+            for (obj in
+                listOf(metal.unfinishedPlate, metal.enchantedPlate, metal.shards, metal.bar)) {
                 assertEquals(Result.NotFortifiedPlate, PlateEnchanting.check(metal.gem, obj, 100))
+            }
+        }
+        for (fabric in Reinforcement.fabrics) {
+            val result = PlateEnchanting.check(fabric.metal.gem, fabric.enchanted, 100)
+            assertEquals(Result.NotFortifiedPlate, result)
+            val material = PlateEnchanting.check(fabric.metal.gem, fabric.material!!.obj, 100)
+            assertEquals(Result.NotFortifiedPlate, material)
+        }
+    }
+
+    @Test
+    fun `a blighted plate can not be enchanted by any spell`() {
+        for (plate in Reinforcement.entries) {
+            for (gem in StudGem.entries) {
+                val result = PlateEnchanting.check(gem, plate.blighted, 100)
+                assertEquals(Result.Blighted(plate), result)
             }
         }
     }

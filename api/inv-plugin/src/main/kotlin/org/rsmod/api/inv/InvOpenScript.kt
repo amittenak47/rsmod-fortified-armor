@@ -23,6 +23,8 @@ public class InvOpenScript : PluginScript() {
             IfEvent.Op4,
             IfEvent.Op6,
             IfEvent.Op7,
+            IfEvent.Op8,
+            IfEvent.Op9,
             IfEvent.Op10,
             IfEvent.TgtObj,
             IfEvent.TgtNpc,

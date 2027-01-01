@@ -24,6 +24,7 @@ import org.rsmod.game.inv.InvObj
 import org.rsmod.game.inv.Inventory
 import org.rsmod.game.type.interf.IfEvent
 import org.rsmod.game.type.inv.InvTypeList
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
@@ -246,7 +247,7 @@ constructor(
         val playerKill = settings.playerKill
         val headerText = settings.header
         val keepCount = inventory.kept.count(Objects::nonNull)
-        val keepObjs = inventory.kept.map { it?.id ?: -1 }
+        val keepObjs = inventory.kept.map { it?.let(FortifiedObjs::clientId) ?: -1 }
         runClientScript(
             972,
             if (skullActive) 1 else 0,

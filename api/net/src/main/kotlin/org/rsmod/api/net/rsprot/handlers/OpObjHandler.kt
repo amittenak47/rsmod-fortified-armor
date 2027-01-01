@@ -13,6 +13,7 @@ import org.rsmod.game.interact.InteractionObj
 import org.rsmod.game.interact.InteractionOp
 import org.rsmod.game.movement.RouteRequestCoord
 import org.rsmod.game.obj.Obj
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.map.CoordGrid
 
@@ -68,6 +69,12 @@ constructor(
         logger.debug { "OpObj: op=${message.op}, obj=$obj, type=$type" }
     }
 
-    private fun findObj(player: Player, coords: CoordGrid, type: Int): Obj? =
-        objRegistry.findAll(coords).firstOrNull { it.type == type && it.isVisibleTo(player) }
+    /**
+     * Compares the ids that the client knows, so that armor with and without plates is not mixed
+     * up.
+     */
+    private fun findObj(player: Player, coords: CoordGrid, clientId: Int): Obj? =
+        objRegistry.findAll(coords).firstOrNull {
+            FortifiedObjs.clientId(it) == clientId && it.isVisibleTo(player)
+        }
 }

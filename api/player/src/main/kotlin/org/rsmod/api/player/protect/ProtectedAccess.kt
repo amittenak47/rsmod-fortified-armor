@@ -172,6 +172,7 @@ import org.rsmod.game.type.mesanim.UnpackedMesAnimType
 import org.rsmod.game.type.midi.MidiType
 import org.rsmod.game.type.npc.NpcType
 import org.rsmod.game.type.npc.UnpackedNpcType
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.game.type.obj.ObjType
 import org.rsmod.game.type.obj.UnpackedObjType
 import org.rsmod.game.type.param.ParamType
@@ -2170,7 +2171,7 @@ public class ProtectedAccess(
         pauseText: String = constants.cm_pausebutton,
         eventBus: EventBus = context.eventBus,
     ) {
-        player.ifObjbox(text, obj.id, zoom, pauseText, eventBus)
+        player.ifObjbox(text, FortifiedObjs.clientId(obj), zoom, pauseText, eventBus)
         val modal = player.ui.getModalOrNull(components.chatbox_chatmodal)
         val input = coroutine.pause(ResumePauseButtonInput::class)
         resumePauseButtonWithProtectedAccess(input, modal, components.objectbox_pbutton)
@@ -2201,7 +2202,13 @@ public class ProtectedAccess(
             throw IllegalStateException("Text too long: $text")
         }
         val page = pages.first()
-        player.ifObjbox(page.text, obj.id, zoom, pauseText = "", context.eventBus)
+        player.ifObjbox(
+            page.text,
+            FortifiedObjs.clientId(obj),
+            zoom,
+            pauseText = "",
+            context.eventBus,
+        )
     }
 
     /**
@@ -2328,7 +2335,9 @@ public class ProtectedAccess(
         pauseText: String,
         eventBus: EventBus,
     ) {
-        player.ifDoubleobjbox(text, obj1.id, zoom1, obj2.id, zoom2, pauseText, eventBus)
+        val id1 = FortifiedObjs.clientId(obj1)
+        val id2 = FortifiedObjs.clientId(obj2)
+        player.ifDoubleobjbox(text, id1, zoom1, id2, zoom2, pauseText, eventBus)
         val modal = player.ui.getModalOrNull(components.chatbox_chatmodal)
         val input = coroutine.pause(ResumePauseButtonInput::class)
         resumePauseButtonWithProtectedAccess(input, modal, components.objectbox_double_pbutton)
@@ -2359,7 +2368,9 @@ public class ProtectedAccess(
             throw IllegalStateException("Text too long: $text")
         }
         val page = pages.first()
-        player.ifDoubleobjbox(page.text, obj1.id, zoom1, obj2.id, zoom2, "", context.eventBus)
+        val id1 = FortifiedObjs.clientId(obj1)
+        val id2 = FortifiedObjs.clientId(obj2)
+        player.ifDoubleobjbox(page.text, id1, zoom1, id2, zoom2, "", context.eventBus)
     }
 
     /**
@@ -2791,8 +2802,25 @@ public class ProtectedAccess(
         count: Int,
         header: String,
         text: String,
+    ): Boolean = confirmDestroy(obj.id, count, header, text)
+
+    /**
+     * Returns `true` if the player selects the "Yes" confirmation to destroy the specified obj.
+     *
+     * @throws ProtectedAccessLostException if the player could not retain protected access after
+     *   the coroutine suspension.
+     * @see [resumePauseButtonWithProtectedAccess]
+     */
+    public suspend fun confirmDestroy(obj: InvObj, header: String, text: String): Boolean =
+        confirmDestroy(FortifiedObjs.clientId(obj), obj.count, header, text)
+
+    private suspend fun confirmDestroy(
+        obj: Int,
+        count: Int,
+        header: String,
+        text: String,
     ): Boolean {
-        player.ifConfirmDestroy(header, text, obj.id, count, context.eventBus)
+        player.ifConfirmDestroy(header, text, obj, count, context.eventBus)
         val modal = player.ui.getModalOrNull(components.chatbox_chatmodal)
         val input = coroutine.pause(ResumePauseButtonInput::class)
         resumePauseButtonWithProtectedAccess(input, modal, components.confirmdestroy_pbutton)
@@ -2876,10 +2904,28 @@ public class ProtectedAccess(
         mode: Int,
         objs: List<ObjType>,
         maxCount: Int,
+    ): SkillMultiResult = skillMulti(title, mode, objs, maxCount.coerceIn(1..28), true)
+
+    /**
+     * Opens the same menu as [skillMulti], but without a quantity to pick.
+     *
+     * @param mode the key of an option in `enum_1809` that has no quantity. (e.g., `Choose`)
+     * @throws ProtectedAccessLostException if the player could not retain protected access after
+     *   the coroutine suspension.
+     * @throws IllegalArgumentException if [objs] is empty or has more than `10` elements.
+     */
+    public suspend fun skillMultiChoose(title: String, mode: Int, objs: List<ObjType>): ObjType =
+        skillMulti(title, mode, objs, maxCount = 1, asksCount = false).obj
+
+    private suspend fun skillMulti(
+        title: String,
+        mode: Int,
+        objs: List<ObjType>,
+        maxCount: Int,
+        asksCount: Boolean,
     ): SkillMultiResult {
         val types = objs.map { context.objTypes[it] }
-        val cappedCount = maxCount.coerceIn(1..28)
-        player.ifSkillMulti(title, mode, types, cappedCount, context.eventBus)
+        player.ifSkillMulti(title, mode, types, maxCount, asksCount, context.eventBus)
         val modal = player.ui.getModalOrNull(components.chatbox_chatmodal)
         val input = coroutine.pause(ResumePauseButtonInput::class)
         val index = skillMultiButtons.indexOfFirst { it.isType(input.component) }

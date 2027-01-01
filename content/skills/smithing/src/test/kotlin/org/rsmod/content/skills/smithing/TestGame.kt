@@ -42,7 +42,7 @@ import org.rsmod.api.market.MarketPrices
 import org.rsmod.api.net.rsprot.handlers.IfButtonTHandler
 import org.rsmod.api.net.rsprot.handlers.ResumePauseButtonHandler
 import org.rsmod.api.player.dialogue.align.TextAlignment
-import org.rsmod.api.player.events.interact.HeldObjEvents
+import org.rsmod.api.player.events.PlayerTimerEvent
 import org.rsmod.api.player.hit.processor.DamageOnlyPlayerHitProcessor
 import org.rsmod.api.player.hit.processor.InstantPlayerHitProcessor
 import org.rsmod.api.player.interact.HeldInteractions
@@ -59,6 +59,7 @@ import org.rsmod.api.player.ui.closeSubs
 import org.rsmod.api.player.ui.ifOpenOverlay
 import org.rsmod.api.player.ui.ifSetEvents
 import org.rsmod.api.random.GameRandom
+import org.rsmod.api.registry.zone.ZoneUpdateMap
 import org.rsmod.api.spells.MagicSpellRegistry
 import org.rsmod.api.spells.runes.combo.ComboRuneRepository
 import org.rsmod.api.spells.runes.compact.CompactRuneRepository
@@ -66,11 +67,13 @@ import org.rsmod.api.spells.runes.fake.FakeRuneRepository
 import org.rsmod.api.spells.runes.staves.StaffSubstituteRepository
 import org.rsmod.api.spells.runes.subs.RuneSubstituteRepository
 import org.rsmod.api.spells.runes.unlimited.UnlimitedRuneRepository
+import org.rsmod.api.stats.xpmod.XpModifiers
 import org.rsmod.api.testing.factory.invFactory
 import org.rsmod.api.testing.factory.locTypeFactory
 import org.rsmod.api.testing.factory.objTypeFactory
 import org.rsmod.api.testing.factory.playerFactory
 import org.rsmod.api.type.refs.obj.ObjReferences
+import org.rsmod.api.type.updater.FortifiedObjPacker
 import org.rsmod.content.skills.smithing.configs.PlateClientScripts
 import org.rsmod.content.skills.smithing.configs.ShardObjBuilds
 import org.rsmod.content.skills.smithing.configs.ShardObjs
@@ -78,8 +81,12 @@ import org.rsmod.content.skills.smithing.configs.SmithingQueues
 import org.rsmod.content.skills.smithing.configs.SmithingSeqs
 import org.rsmod.content.skills.smithing.configs.SmithingSpotanims
 import org.rsmod.content.skills.smithing.configs.SmithingSynths
+import org.rsmod.content.skills.smithing.configs.SmithingTimers
+import org.rsmod.content.skills.smithing.configs.SmithingVarBits
+import org.rsmod.content.skills.smithing.configs.shard_objs
 import org.rsmod.content.skills.smithing.scripts.EnchantPlateScript
 import org.rsmod.content.skills.smithing.scripts.FortifyArmorScript
+import org.rsmod.content.skills.smithing.scripts.MysticFabricScript
 import org.rsmod.content.skills.smithing.scripts.ShardScript
 import org.rsmod.events.EventBus
 import org.rsmod.game.cheat.CheatCommandMap
@@ -100,18 +107,22 @@ import org.rsmod.game.type.content.ContentGroupType
 import org.rsmod.game.type.enums.EnumTypeBuilder
 import org.rsmod.game.type.enums.EnumTypeList
 import org.rsmod.game.type.enums.UnpackedEnumType
+import org.rsmod.game.type.interf.IfButtonOp
 import org.rsmod.game.type.interf.IfEvent
 import org.rsmod.game.type.interf.InterfaceTypeList
 import org.rsmod.game.type.inv.InvTypeList
 import org.rsmod.game.type.loc.LocTypeList
 import org.rsmod.game.type.npc.NpcTypeList
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.game.type.obj.ObjType
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.obj.UnpackedObjType
 import org.rsmod.game.type.obj.Wearpos
 import org.rsmod.game.type.param.ParamType
+import org.rsmod.game.type.proj.ProjAnimTypeList
 import org.rsmod.game.type.seq.SeqTypeList
 import org.rsmod.game.type.stat.StatType
+import org.rsmod.game.type.util.ParamMap
 import org.rsmod.game.type.varbit.VarBitType
 import org.rsmod.game.type.varbit.VarBitTypeList
 import org.rsmod.game.type.varp.VarpTypeBuilder
@@ -149,6 +160,7 @@ internal class TestGame {
                 ShardScript::class.java,
                 EnchantPlateScript::class.java,
                 FortifyArmorScript::class.java,
+                MysticFabricScript::class.java,
             )
         for (script in scripts) {
             with(injector.getInstance(script)) { context.startup() }
@@ -159,12 +171,15 @@ internal class TestGame {
     fun createPlayer(): Player =
         playerFactory.create {
             this.client = this@TestGame.client
+            this.coords = CoordGrid(3222, 3218, 0)
             this.inv = invFactory.createInv()
             this.worn = invFactory.createWorn()
             this.invMap.backing[inv.type.id] = inv
             this.invMap.backing[worn.type.id] = worn
             this.statMap.setBaseLevel(stats.hitpoints, 99)
             this.statMap.setCurrentLevel(stats.hitpoints, 99)
+            this.statMap.setBaseLevel(stats.smithing, 99)
+            this.statMap.setCurrentLevel(stats.smithing, 99)
         }
 
     /** Opens the tabs that are always open, and sends the same item events as the server does. */
@@ -184,10 +199,21 @@ internal class TestGame {
 
     /**
      * Selects the obj in [slot] of the inventory and clicks on a part of the worn equipment tab.
+     *
+     * @param wait how long to wait first. By default there is enough time to fit the last plate.
      */
-    fun useOnWorn(slot: Int, wearpos: Wearpos) {
+    fun useOnWorn(slot: Int, wearpos: Wearpos, wait: Int = ShardRecipe.CYCLES_PER_FITTING) {
+        cycle(wait)
         val target = Component(wornComponents.getValue(wearpos).packed)
         clickTarget(invItems, slot, checkNotNull(player.inv[slot]).id, target, -1, -1)
+    }
+
+    /** Picks the option of worn armor that takes a plate off. */
+    fun takeOffWorn(wearpos: Wearpos, wait: Int = ShardRecipe.CYCLES_PER_FITTING) {
+        cycle(wait)
+        access {
+            get(WornInteractions::class.java).interact(this, worn, wearpos.slot, IfButtonOp.Op9)
+        }
     }
 
     /** Selects the obj in [slot] of the inventory and clicks on the obj in the [target] slot. */
@@ -233,18 +259,26 @@ internal class TestGame {
         }
     }
 
-    /** Clicks on the first option of the obj. */
-    fun clickHeld(type: ObjType) {
-        val slot = player.inv.indices.first { player.inv[it]?.id == type.id }
-        val obj = checkNotNull(player.inv[slot])
-        val event = HeldObjEvents.Op1(slot, obj, objTypes[obj], player.inv)
-        access { eventBus.publish(this, event) }
+    /** Puts the player on [coords] and lets the server notice that. */
+    fun moveTo(coords: CoordGrid) {
+        player.coords = coords
+        eventBus.publish(PlayerTimerEvent.Soft(player, SmithingTimers.wilderness_check.id))
     }
+
+    /** How many pieces of metal were sent flying so far. */
+    fun flyingPieces(): Int = get(ZoneUpdateMap::class.java).updatedZones.values.sumOf { it.size }
 
     /** Clicks on an [option] of the open "make" menu while [count] is the selected amount. */
     fun pickInMenu(option: Char, count: Int) {
         val button = CombinedId(TestSymbols.components.getValue("skillmulti:$option"))
         get(ResumePauseButtonHandler::class.java).handle(player, ResumePauseButton(button, count))
+    }
+
+    /** Clicks on "Yes" or "No" when the player is asked if an obj can be destroyed. */
+    fun answerDestroy(yes: Boolean) {
+        val button = CombinedId(components.confirmdestroy_pbutton.packed)
+        val choice = ResumePauseButton(button, if (yes) 1 else 0)
+        get(ResumePauseButtonHandler::class.java).handle(player, choice)
     }
 
     fun closeMenu() {
@@ -309,6 +343,22 @@ internal class TestGame {
         const val DEFENDER: Int = 8850
         const val AMULET: Int = 1704
         const val STAFF_OF_FIRE: Int = 1387
+
+        /** These have the names that they have in the game, because the colour is read from it. */
+        const val GREEN_DHIDE: Int = 1135
+        const val BLUE_DHIDE: Int = 2499
+        const val RED_DHIDE: Int = 2501
+        const val BLACK_DHIDE: Int = 2503
+        const val OTHER_RANGED: Int = 11_828
+        const val MYSTIC_TOP: Int = 4091
+
+        /** Something without any attack or defence bonuses. */
+        const val CLOTHING: Int = 1005
+
+        // The ids of these params.
+        private const val MAGIC_ATTACK = 3
+        private const val RANGED_ATTACK = 4
+        private const val SLASH_DEFENCE = 6
 
         /** The order of the parts of the worn equipment tab, with the slot that each one is for. */
         val wornComponents: Map<Wearpos, ComponentType> by lazy {
@@ -378,7 +428,7 @@ internal class TestGame {
             // The client and server know from the cache that these spells can target components.
             val target = IfEvent.TgtCom.bitmask.toInt()
             val names =
-                listOf("inventory:items") +
+                listOf("inventory:items", "confirmdestroy:universe") +
                     wornComponents.values.map { it.internalNameValue } +
                     ('a'..'j').map { "skillmulti:$it" }
             val types =
@@ -390,42 +440,72 @@ internal class TestGame {
         val objTypes: ObjTypeList by lazy {
             val new =
                 ShardMetal.entries.flatMap { metal ->
-                    listOf(metal.bar, metal.armorPlate, metal.fortifiedPlate, metal.enchantedPlate)
+                    listOf(metal.bar, metal.unfinishedPlate, metal.fortifiedPlate) +
+                        listOf(metal.blightedPlate, metal.enchantedPlate)
                 }
             val stackable =
                 ShardMetal.entries.map { it.shards } +
                     StudGem.entries.map { it.studs } +
                     listOf(
+                        shard_objs.needle,
+                        shard_objs.thread,
+                        shard_objs.mystic_fabric,
                         objs.water_rune,
                         objs.air_rune,
                         objs.fire_rune,
                         objs.earth_rune,
                         TestObjs.cosmic_rune,
                     )
+            val leather = FabricMaterial.entries.map { it.obj } - shard_objs.mystic_fabric
+            val fabrics =
+                Reinforcement.fabrics.flatMap { listOf(it.normal, it.blighted, it.enchanted) }
+            val other =
+                StudGem.entries.map { it.gem } + objs.chisel + objs.shears + shard_objs.hammers
+            val mystic =
+                MysticPiece.entries
+                    .flatMap { it.objs }
+                    .filter { it.id != MYSTIC_TOP }
+                    .map { create(it.id, wearpos = Wearpos.Legs, bonus = MAGIC_ATTACK) }
             val types =
-                (new + StudGem.entries.map { it.gem } + objs.chisel).map { create(it.id) } +
+                (new + other + leather + fabrics).map { create(it.id) } +
+                    mystic +
+                    armor(GREEN_DHIDE, "Green d'hide body", RANGED_ATTACK) +
+                    armor(BLUE_DHIDE, "Blue d'hide body", RANGED_ATTACK) +
+                    armor(RED_DHIDE, "Red d'hide body", RANGED_ATTACK) +
+                    armor(BLACK_DHIDE, "Black d'hide body", RANGED_ATTACK) +
+                    armor(OTHER_RANGED, "Armadyl chestplate", RANGED_ATTACK) +
+                    armor(MYSTIC_TOP, "Mystic robe top", MAGIC_ATTACK) +
+                    create(CLOTHING, wearpos = Wearpos.Torso) +
                     stackable.map { create(it.id, stackable = true) } +
-                    create(PLATEBODY, wearpos = Wearpos.Torso) +
+                    create(PLATEBODY, wearpos = Wearpos.Torso, bonus = SLASH_DEFENCE) +
                     create(
                         DEFENDER,
                         wearpos = Wearpos.LeftHand,
                         category = categories.defender.id,
+                        bonus = SLASH_DEFENCE,
                     ) +
                     create(AMULET, wearpos = Wearpos.Front) +
                     create(STAFF_OF_FIRE, wearpos = Wearpos.RightHand)
             ObjTypeList(types.associateBy { it.id }.toMutableMap())
         }
 
+        private fun armor(id: Int, name: String, bonus: Int): UnpackedObjType =
+            create(id, wearpos = Wearpos.Torso, bonus = bonus, name = name)
+
+        /** @param bonus the param of the attack or defence bonus that it gives, if any. */
         private fun create(
             id: Int,
             stackable: Boolean = false,
             wearpos: Wearpos? = null,
             category: Int = -1,
+            bonus: Int? = null,
+            name: String? = null,
         ): UnpackedObjType {
             val internal = TestSymbols.objs.entries.first { it.value == id }.key
             return objTypeFactory.create(id) {
                 this.internal = internal
-                this.name = internal
+                this.name = name ?: internal
+                this.paramMap = bonus?.let { ParamMap(mapOf(it to 10), mapOf(it to 10)) }
                 this.stackable = stackable
                 this.wearpos1 = wearpos?.slot ?: -1
                 this.category = category
@@ -468,7 +548,8 @@ internal class TestGame {
 
         /** Which bits a varbit uses is only in the cache, so each gets a varp of its own here. */
         private fun setVarbitBits() {
-            for (varbit in TestSymbols.typesOf(varbits).filterIsInstance<VarBitType>()) {
+            val types = TestSymbols.typesOf(varbits) + TestSymbols.typesOf(SmithingVarBits)
+            for (varbit in types.filterIsInstance<VarBitType>()) {
                 val id = FIRST_VARBIT_VARP + varbit.id
                 TypeResolver[varbit] = VarpTypeBuilder("varbit_$id").build(id)
                 TypeResolver[varbit] = 0..15
@@ -494,6 +575,8 @@ internal class TestGame {
             TestSymbols.resolve(SmithingSynths, TestSymbols.read("synth"))
             TestSymbols.resolve(SmithingSeqs, TestSymbols.read("seq"))
             TestSymbols.resolve(SmithingSpotanims, TestSymbols.read("spotanim"))
+            TestSymbols.resolve(SmithingTimers, TestSymbols.read("timer"))
+            TestSymbols.resolve(SmithingVarBits, TestSymbols.read("varbit"))
             TestSymbols.resolve(varps, TestSymbols.read("varp"))
             TestSymbols.resolve(varbits, TestSymbols.read("varbit"))
             TestSymbols.resolve(params, TestSymbols.read("param"))
@@ -506,6 +589,7 @@ internal class TestGame {
                 TypeResolver.setDisplayName(stat, stat.internalNameValue)
             }
             TypeResolver.setSegments(headbars.health_30, 30)
+            FortifiedObjs.load(objTypes.values + FortifiedObjPacker.createCopies(objTypes))
         }
     }
 
@@ -522,6 +606,8 @@ internal class TestGame {
             bind(StaffSubstituteRepository::class.java).`in`(Scopes.SINGLETON)
             bind(RuneSubstituteRepository::class.java).`in`(Scopes.SINGLETON)
             bind(UnlimitedRuneRepository::class.java).`in`(Scopes.SINGLETON)
+            bind(ZoneUpdateMap::class.java).`in`(Scopes.SINGLETON)
+            bind(ProjAnimTypeList::class.java).toInstance(ProjAnimTypeList(mutableMapOf()))
             bind(GameRandom::class.java).toInstance(random)
             bind(NpcList::class.java).toInstance(NpcList())
             bind(PlayerList::class.java).toInstance(PlayerList())
@@ -551,7 +637,7 @@ internal class TestGame {
             bindUnused(NpcInteractions::class.java)
             bindUnused(PlayerInteractions::class.java)
             bindUnused(HeldInteractions::class.java)
-            bindUnused(WornInteractions::class.java)
+            bind(XpModifiers::class.java).toInstance(XpModifiers(emptySet()))
             bindUnused(MusicPlayer::class.java)
         }
 

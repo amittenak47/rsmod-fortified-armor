@@ -4,6 +4,7 @@ import jakarta.inject.Inject
 import org.rsmod.api.combat.weapon.WeaponSpeeds
 import org.rsmod.api.market.MarketPrices
 import org.rsmod.api.player.bonus.WornBonuses
+import org.rsmod.api.player.interact.FortifyInteractions
 import org.rsmod.api.player.interact.WornInteractions
 import org.rsmod.api.player.output.ClientScripts.statGroupTooltip
 import org.rsmod.api.player.output.UpdateInventory.resendSlot
@@ -21,6 +22,7 @@ import org.rsmod.content.interfaces.equipment.configs.equip_interfaces
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Player
 import org.rsmod.game.enums.EnumTypeMapResolver
+import org.rsmod.game.type.comp.ComponentType
 import org.rsmod.game.type.interf.IfButtonOp
 import org.rsmod.game.type.interf.IfEvent
 import org.rsmod.game.type.obj.ObjTypeList
@@ -35,15 +37,18 @@ constructor(
     private val enumResolver: EnumTypeMapResolver,
     private val protectedAccess: ProtectedAccessLauncher,
     private val wornInteractions: WornInteractions,
+    private val fortifyInteractions: FortifyInteractions,
     private val wornBonuses: WornBonuses,
     private val weaponSpeeds: WeaponSpeeds,
     private val marketPrices: MarketPrices,
 ) : PluginScript() {
+    private lateinit var wornComponents: Map<Int, ComponentType>
+
     override fun ScriptContext.startup() {
         onIfOverlayButton(equip_components.equipment) { player.selectStats() }
 
-        val componentWornSlots = enumResolver[equip_enums.mapped_wearpos].filterValuesNotNull()
-        for ((slot, component) in componentWornSlots) {
+        wornComponents = enumResolver[equip_enums.mapped_wearpos].filterValuesNotNull().backing
+        for ((slot, component) in wornComponents) {
             onIfModalButton(component) { opWornMain(slot, it.op) }
         }
 
@@ -77,10 +82,23 @@ constructor(
             target = equip_components.equipment_stats_side_inv,
             range = inv.indices,
             IfEvent.Op1,
+            IfEvent.Op8,
+            IfEvent.Op9,
             IfEvent.Op10,
             IfEvent.Depth1,
             IfEvent.DragTarget,
         )
+        for (component in wornComponents.values) {
+            // `Remove`, `Fortify`, `Unfortify` and `Examine`.
+            ifSetEvents(
+                target = component,
+                range = -1..-1,
+                IfEvent.Op1,
+                IfEvent.Op8,
+                IfEvent.Op9,
+                IfEvent.Op10,
+            )
+        }
         updateBonuses()
     }
 
@@ -131,12 +149,9 @@ constructor(
         val obj = worn[wornSlot] ?: return resendSlot(worn, wornSlot)
         wornInteractions.interact(this, worn, wornSlot, op)
 
-        if (op == IfButtonOp.Op1) {
-            // Cheap way of checking if obj was unequipped.
-            val unequipped = obj != worn[wornSlot]
-            if (unequipped) {
-                updateBonuses()
-            }
+        // Cheap way of checking if obj was unequipped, or if its plates changed.
+        if (obj != worn[wornSlot]) {
+            updateBonuses()
         }
     }
 
@@ -162,6 +177,11 @@ constructor(
             if (equipped) {
                 updateBonuses()
             }
+            return
+        }
+
+        // This can change how much space there is in the inventory, but not what is worn.
+        if (fortifyInteractions.interact(this, inv, invSlot, op)) {
             return
         }
 

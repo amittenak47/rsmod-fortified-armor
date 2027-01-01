@@ -6,6 +6,7 @@ import org.rsmod.api.market.MarketPrices
 import org.rsmod.api.player.output.objExamine
 import org.rsmod.api.registry.obj.ObjRegistry
 import org.rsmod.game.entity.Player
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.map.CoordGrid
 
@@ -18,9 +19,9 @@ constructor(
 ) : MessageHandler<OpObj6> {
     override fun handle(player: Player, message: OpObj6) {
         val coords = CoordGrid(message.x, message.z, player.level)
-        val type = objTypes[message.id] ?: return
         val stack = objRegistry.findAll(coords)
-        val obj = stack.firstOrNull { it.type == type.id } ?: return
+        val obj = stack.firstOrNull { FortifiedObjs.clientId(it) == message.id } ?: return
+        val type = objTypes[obj.type] ?: return
         val marketPrice = marketPrices[type] ?: 0
         player.objExamine(type, obj.count, marketPrice)
     }

@@ -9,6 +9,7 @@ import net.rsprot.protocol.game.outgoing.misc.client.ResetAnims
 import net.rsprot.protocol.game.outgoing.misc.player.ChatFilterSettings
 import net.rsprot.protocol.game.outgoing.varp.VarpReset
 import org.rsmod.api.config.refs.varbits
+import org.rsmod.api.config.refs.varps
 import org.rsmod.api.inv.weight.InvWeight
 import org.rsmod.api.player.output.Camera
 import org.rsmod.api.player.output.ChatType
@@ -19,6 +20,7 @@ import org.rsmod.api.player.output.mes
 import org.rsmod.api.player.output.runClientScript
 import org.rsmod.api.player.startInvTransmit
 import org.rsmod.api.player.stat.stat
+import org.rsmod.api.player.vars.VarPlayerIntMapSetter
 import org.rsmod.api.player.vars.boolVarBit
 import org.rsmod.api.player.vars.resyncVar
 import org.rsmod.api.realm.Realm
@@ -87,11 +89,18 @@ constructor(
         client.write(VarpReset)
         chatboxUnlocked = displayName.isNotBlank()
         hideRoofs = true
+        if (tabKeys.all { this.vars[it.key] == 0 }) {
+            tabKeys.forEach { (key, number) -> VarPlayerIntMapSetter.set(this, key, number) }
+        }
         for (varp in transmitVars) {
             if (varp in vars) {
                 resyncVar(varp)
             }
         }
+        // The client does not show any "Attack" option until it has been told when to show them. So
+        // these also have to be sent to players who never changed them, and still have a zero.
+        resyncVar(varps.option_attackpriority)
+        resyncVar(varps.option_attackpriority_npc)
     }
 
     private fun Player.sendLowPriority() {
@@ -143,5 +152,32 @@ constructor(
 
     private fun transmitVars(): List<UnpackedVarpType> {
         return varpTypes.filterTransmitKeys().sorted().map(varpTypes::getValue)
+    }
+
+    private companion object {
+        private const val ESC_KEY = 13
+
+        /**
+         * The keys that open the tabs of players who never changed them, as the number of an F key.
+         * The client does nothing for a tab without a key, and it does not know the default ones.
+         */
+        private val tabKeys =
+            with(tab_key_varbits) {
+                mapOf(
+                    combat to 1,
+                    stats to 2,
+                    journal to 3,
+                    inventory to ESC_KEY,
+                    worn to 4,
+                    prayer to 5,
+                    magic to 6,
+                    clan_chat to 7,
+                    friends to 8,
+                    account to 9,
+                    options to 10,
+                    emotes to 11,
+                    music to 12,
+                )
+            }
     }
 }

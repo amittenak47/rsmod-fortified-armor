@@ -20,6 +20,7 @@ import org.rsmod.api.cache.types.clientscript.ClientScriptByteDefinition
 import org.rsmod.api.cache.types.clientscript.ClientScriptByteEncoder
 import org.rsmod.api.cache.types.model.ModelByteDefinition
 import org.rsmod.api.cache.types.model.ModelByteEncoder
+import org.rsmod.api.cache.types.synth.SynthByteEncoder
 import org.rsmod.api.cache.util.EncoderContext
 import org.rsmod.api.type.builders.clientscript.ClientScriptBuilder
 import org.rsmod.api.type.builders.clientscript.ClientScriptCollector
@@ -33,6 +34,8 @@ import org.rsmod.api.type.builders.map.tile.MapTileBuilder
 import org.rsmod.api.type.builders.model.ModelBuilder
 import org.rsmod.api.type.builders.model.ModelCollector
 import org.rsmod.api.type.builders.resource.TypeResourcePack
+import org.rsmod.api.type.builders.synth.SynthBuilder
+import org.rsmod.api.type.builders.synth.SynthCollector
 import org.rsmod.game.map.xtea.XteaMap
 import org.rsmod.map.square.MapSquareKey
 
@@ -46,17 +49,20 @@ constructor(
     private val map: MapTypeCollector,
     private val clientscripts: ClientScriptCollector,
     private val models: ModelCollector,
+    private val synths: SynthCollector,
 ) {
     public fun updateAll(resources: TypeResourcePack) {
         val mapUpdates = toMapUpdates(resources.maps)
         val clientscriptUpdates = toClientScriptUpdate(resources.clientscripts)
         val modelUpdates = toModelUpdate(resources.models)
+        val synthUpdates = synths.loadAndCollect(resources.synths)
 
         val serverCtx = EncoderContext.server(emptySet(), emptySet(), emptySet())
         Cache.open(gameCachePath).use { cache ->
             encodeCacheMaps(mapUpdates, cache, serverCtx)
             encodeCacheClientScripts(clientscriptUpdates, cache)
             encodeCacheModels(modelUpdates, cache)
+            SynthByteEncoder.encodeAll(cache, synthUpdates)
         }
 
         val clientCtx = EncoderContext.client(emptySet(), emptySet(), emptySet())
@@ -64,11 +70,13 @@ constructor(
             encodeCacheMaps(mapUpdates, cache, clientCtx)
             encodeCacheClientScripts(clientscriptUpdates, cache)
             encodeCacheModels(modelUpdates, cache)
+            SynthByteEncoder.encodeAll(cache, synthUpdates)
         }
 
         cleanupMaps(resources.maps)
         cleanupClientScripts(resources.clientscripts)
         cleanupModels(resources.models)
+        resources.synths.forEach(SynthBuilder::cleanup)
     }
 
     private fun toMapUpdates(builders: MapBuilderList): MapUpdates {

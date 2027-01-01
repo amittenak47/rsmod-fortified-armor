@@ -47,6 +47,7 @@ import org.rsmod.game.type.interf.IfEvent
 import org.rsmod.game.type.interf.IfSubType
 import org.rsmod.game.type.interf.InterfaceType
 import org.rsmod.game.type.npc.NpcType
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.game.type.obj.ObjType
 import org.rsmod.game.type.obj.UnpackedObjType
 import org.rsmod.game.type.seq.SeqType
@@ -67,7 +68,7 @@ public fun Player.ifSetObj(target: ComponentType, obj: ObjType, zoomOrCount: Int
 }
 
 public fun Player.ifSetObj(target: ComponentType, obj: InvObj, zoomOrCount: Int) {
-    client.write(IfSetObject(target.packed, obj.id, zoomOrCount))
+    client.write(IfSetObject(target.packed, FortifiedObjs.clientId(obj), zoomOrCount))
 }
 
 public fun Player.ifSetAnim(target: ComponentType, seq: SeqType?) {
@@ -549,19 +550,25 @@ internal fun Player.ifChoice(
     ifSetEvents(components.chatmenu_pbutton, 1..choiceCountInclusive, IfEvent.PauseButton)
 }
 
-/** @see [skillMultiSetup] */
+/**
+ * @param asksCount whether [mode] lets the player pick a quantity. The client sends the quantity as
+ *   the subcomponent, or `0` if there is none to pick.
+ * @see [skillMultiSetup]
+ */
 internal fun Player.ifSkillMulti(
     title: String,
     mode: Int,
     objs: List<UnpackedObjType>,
     maxCount: Int,
+    asksCount: Boolean,
     eventBus: EventBus,
 ) {
     ifOpenChat(interfaces.skillmulti, constants.modal_infinitewidthandheight, eventBus)
     val joinedText = (listOf(title) + objs.map(UnpackedObjType::name)).joinToString("|")
     skillMultiSetup(this, mode, joinedText, maxCount, objs)
+    val answers = if (asksCount) 1..maxCount else 0..0
     for (component in skillMultiButtons.take(objs.size)) {
-        ifSetEvents(component, 1..maxCount, IfEvent.PauseButton)
+        ifSetEvents(component, answers, IfEvent.PauseButton)
     }
 }
 

@@ -15,6 +15,7 @@ import org.rsmod.game.type.comp.ComponentTypeList
 import org.rsmod.game.type.interf.IfButtonOp
 import org.rsmod.game.type.interf.IfEvent
 import org.rsmod.game.type.interf.InterfaceTypeList
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.ui.Component
 
@@ -54,6 +55,7 @@ constructor(
         val interfaceType = interfaceTypes[message.asComponent]
         val comsub = message.sub
         val buttonOp = message.buttonOp
+        val objType = objTypes[FortifiedObjs.serverId(message.obj)]
 
         val opEnabled =
             InterfaceEvents.isEnabled(player.ui, componentType, comsub, buttonOp.toIfEvent())
@@ -62,15 +64,14 @@ constructor(
         }
 
         if (player.ui.containsOverlay(interfaceType) || player.ui.containsTopLevel(interfaceType)) {
-            val event =
-                IfOverlayButton(player, componentType, comsub, objTypes[message.obj], buttonOp)
+            val event = IfOverlayButton(player, componentType, comsub, objType, buttonOp)
             logger.debug { "[Overlay] If3Button: $message (event=$event)" }
             eventBus.publish(event)
             return
         }
 
         if (player.ui.containsModal(interfaceType)) {
-            val event = IfModalButton(componentType, comsub, objTypes[message.obj], buttonOp)
+            val event = IfModalButton(componentType, comsub, objType, buttonOp)
             player.ifCloseInputDialog()
             if (player.isModalButtonProtected) {
                 logger.debug { "[Modal][BLOCKED] If3Button: $message (event=$event)" }

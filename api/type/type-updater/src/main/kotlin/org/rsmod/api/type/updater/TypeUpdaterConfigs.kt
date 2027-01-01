@@ -32,6 +32,7 @@ import org.rsmod.api.cache.util.EncoderContext
 import org.rsmod.api.type.builders.resolver.TypeBuilderResolverMap
 import org.rsmod.api.type.editors.resolver.TypeEditorResolverMap
 import org.rsmod.api.type.symbols.name.NameMapping
+import org.rsmod.api.type.updater.orbit.FortifiedOrbitPacker
 import org.rsmod.game.type.CacheType
 import org.rsmod.game.type.TypeListMap
 import org.rsmod.game.type.area.AreaTypeBuilder
@@ -93,6 +94,11 @@ constructor(
 ) {
     public fun updateAll() {
         encodeAll()
+        encodeFortifiedOrbit()
+    }
+
+    private fun encodeFortifiedOrbit() {
+        Cache.open(js5CachePath).use(FortifiedOrbitPacker::encodeAll)
     }
 
     private fun encodeAll() {
@@ -101,8 +107,14 @@ constructor(
         val params = transmitParamKeys(configs.params, updates.params)
         val varps = transmitVarpKeys(configs.varps, updates.varps)
         val tables = transmitTableKeys(configs.dbTables, updates.dbTables)
+        val clientCtx = EncoderContext.client(params, varps, tables)
         encodeCacheTypes(updates, gameCachePath, EncoderContext.server(params, varps, tables))
-        encodeCacheTypes(updates, js5CachePath, EncoderContext.client(params, varps, tables))
+        encodeCacheTypes(updates, js5CachePath, clientCtx)
+        encodeFortifiedObjs(configs.objs + updates.objs.associateBy { it.id }, clientCtx)
+    }
+
+    private fun encodeFortifiedObjs(objs: Map<Int, UnpackedObjType>, ctx: EncoderContext) {
+        Cache.open(js5CachePath).use { FortifiedObjPacker.encodeAll(it, objs, ctx) }
     }
 
     /**

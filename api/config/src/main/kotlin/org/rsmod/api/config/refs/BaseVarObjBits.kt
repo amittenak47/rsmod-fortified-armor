@@ -61,4 +61,32 @@ object BaseVarObjBits : VarObjBitBuilder() {
             startBit = 27
             endBit = 30
         }
+
+    // The colour of the dragon leather that metal fabric on a piece of ranged armor is made of.
+    // All fabric on one piece has the same colour.
+    val fortification_leather =
+        build("fortification_leather") {
+            startBit = 14
+            endBit = 15
+        }
+
+    // Set if the plate in `fortification_1`, `2` or `3` is metal fabric. Armor that was saved
+    // before there was any fabric does not have these, and then they are all solid plates.
+    val fortification_woven_1 =
+        build("fortification_woven_1") {
+            startBit = 16
+            endBit = 16
+        }
+
+    val fortification_woven_2 =
+        build("fortification_woven_2") {
+            startBit = 17
+            endBit = 17
+        }
+
+    val fortification_woven_3 =
+        build("fortification_woven_3") {
+            startBit = 18
+            endBit = 18
+        }
 }

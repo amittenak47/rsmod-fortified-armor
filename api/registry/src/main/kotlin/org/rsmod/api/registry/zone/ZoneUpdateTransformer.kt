@@ -16,6 +16,7 @@ import org.rsmod.api.registry.loc.LocRegistry
 import org.rsmod.game.loc.LocInfo
 import org.rsmod.game.obj.Obj
 import org.rsmod.game.proj.ProjAnim
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.map.CoordGrid
 import org.rsmod.map.zone.ZoneGrid
 
@@ -63,42 +64,42 @@ public object ZoneUpdateTransformer {
     public fun toPersistentObjAdd(obj: Obj, observerId: Long?): ZoneProt? =
         if (obj.isVisibleTo(observerId)) {
             val zoneGrid = ZoneGrid.from(obj.coords)
-            ObjAdd(obj.type, obj.count, zoneGrid.x, zoneGrid.z, OpFlags.ALL_SHOWN)
+            ObjAdd(obj.clientId, obj.count, zoneGrid.x, zoneGrid.z, OpFlags.ALL_SHOWN)
         } else {
             null
         }
 
     public fun toPublicObjAddProt(obj: Obj): ZoneProt {
         val zoneGrid = ZoneGrid.from(obj.coords)
-        return ObjAdd(obj.type, obj.count, zoneGrid.x, zoneGrid.z, OpFlags.ALL_SHOWN)
+        return ObjAdd(obj.clientId, obj.count, zoneGrid.x, zoneGrid.z, OpFlags.ALL_SHOWN)
     }
 
     public fun toPrivateObjAddProt(obj: Obj): ZoneProt {
         val zoneGrid = ZoneGrid.from(obj.coords)
-        val prot = ObjAdd(obj.type, obj.count, zoneGrid.x, zoneGrid.z, OpFlags.ALL_SHOWN)
+        val prot = ObjAdd(obj.clientId, obj.count, zoneGrid.x, zoneGrid.z, OpFlags.ALL_SHOWN)
         return ObjAddPrivate(obj.copy(), prot)
     }
 
     public fun toPublicObjDelProt(obj: Obj): ZoneProt {
         val zoneGrid = ZoneGrid.from(obj.coords)
-        return ObjDel(obj.type, obj.count, zoneGrid.x, zoneGrid.z)
+        return ObjDel(obj.clientId, obj.count, zoneGrid.x, zoneGrid.z)
     }
 
     public fun toPrivateObjDelProt(obj: Obj): ZoneProt {
         val zoneGrid = ZoneGrid.from(obj.coords)
-        val prot = ObjDel(obj.type, obj.count, zoneGrid.x, zoneGrid.z)
+        val prot = ObjDel(obj.clientId, obj.count, zoneGrid.x, zoneGrid.z)
         return ObjDelPrivate(obj.copy(), prot)
     }
 
     public fun toObjCountProt(obj: Obj, oldCount: Int, newCount: Int): ZoneProt {
         val zoneGrid = ZoneGrid.from(obj.coords)
-        val prot = ObjCount(obj.type, oldCount, newCount, zoneGrid.x, zoneGrid.z)
+        val prot = ObjCount(obj.clientId, oldCount, newCount, zoneGrid.x, zoneGrid.z)
         return ObjCountPrivate(obj.copy(), prot)
     }
 
     public fun toObjRevealProt(obj: Obj): ZoneProt {
         val zoneGrid = ZoneGrid.from(obj.coords)
-        val prot = ObjAdd(obj.type, obj.count, zoneGrid.x, zoneGrid.z, OpFlags.ALL_SHOWN)
+        val prot = ObjAdd(obj.clientId, obj.count, zoneGrid.x, zoneGrid.z, OpFlags.ALL_SHOWN)
         return ObjReveal(obj.copy(), prot)
     }
 
@@ -137,6 +138,10 @@ public object ZoneUpdateTransformer {
             endLevel = projAnim.endCoord.level,
         )
     }
+
+    /** Has to be used for every message about an obj, or the client does not find it again. */
+    private val Obj.clientId: Int
+        get() = FortifiedObjs.clientId(this)
 
     private fun Obj.copy(): Obj = Obj(coords, entity, creationCycle, receiverId, vars = vars)
 

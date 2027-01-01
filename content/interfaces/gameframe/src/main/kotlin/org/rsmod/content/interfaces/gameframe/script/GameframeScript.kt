@@ -8,6 +8,7 @@ import org.rsmod.api.config.refs.varps
 import org.rsmod.api.player.cinematic.Cinematic
 import org.rsmod.api.player.output.ClientScripts
 import org.rsmod.api.player.output.runClientScript
+import org.rsmod.api.player.ui.WornTabIcon
 import org.rsmod.api.player.ui.ifOpenOverlay
 import org.rsmod.api.player.ui.ifOpenTop
 import org.rsmod.api.player.ui.ifSetEvents
@@ -96,6 +97,10 @@ internal constructor(
     }
 
     private fun Player.moveSetEvents(component: ComponentType) {
+        if (component.isType(components.toplevel_osrs_stretch_stone4)) {
+            WornTabIcon.setEvents(this)
+            return
+        }
         ifSetEvents(component, -1..-1, IfEvent.Op1)
     }
 

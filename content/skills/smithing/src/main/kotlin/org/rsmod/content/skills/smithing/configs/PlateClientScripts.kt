@@ -22,34 +22,39 @@ import org.rsmod.api.type.builders.clientscript.ClientScriptBuilder
  * cc_settext($text0);
  * ```
  *
- * And this one replaces a script of the game, which the client runs whenever an obj in the
- * inventory is selected (outline `2`) or no longer selected (outline `1`). The first half is what
- * the original does. The second half is new, and opens the worn equipment tab when a fortified
- * plate is selected. Clicking the icon of a tab makes the client drop the selected obj, so without
- * this the only way to get there would be the F key of the tab. High Alchemy does the same thing
- * with the inventory tab.
+ * This one changes what a click on a worn equipment slot says that it does. The name of the obj
+ * that comes after it stays the same:
+ * ```
+ * [clientscript,wear_remove_option](component $component0, string $text0)
+ * if_setop(1, $text0, $component0);
+ * ```
  *
+ * The other three are scripts of the game with one part added to each, right before they set the
+ * option `Examine`. It shows two more options on objs that have a text for them, which is only
+ * armor that can be fortified, see `FortifiedObjs`:
  * ```
- * [clientscript,cc_outline_swapper](component $component0, int $slot1, int $outline2)
- * if (cc_find($component0, $slot1) = false) {
- *     return;
- * }
- * cc_setoutline($outline2);
- * if ($outline2 ! 2 | $component0 ! inventory:items) {
- *     return;
- * }
- * def_obj $obj3 = inv_getobj(inv, $slot1);
- * if ($obj3 = iron_fortified_plate | $obj3 = steel_fortified_plate | ...) {
- *     ~toplevel_sidebutton_switch(4);
- * }
+ * cc_setop(8, oc_param($obj, wear_op7));
+ * cc_setop(9, oc_param($obj, wear_op8));
  * ```
+ * - `[proc,inventory_setophelds]` is for the inventory.
+ * - `[proc,wear_updateslot]` is for the worn equipment tab and the equipment stats, with
+ *   `if_setop`.
+ * - `[proc,interface_inv_draw_slot_big]` is for the inventory next to the equipment stats. Many
+ *   other interfaces use it, so there the new part is inside `if ($component =
+ *   equipment_side:items)`.
  */
 internal object PlateClientScripts : ClientScriptBuilder() {
     /** The id of `[clientscript,wear_fortified_level]` in `clientscript.sym`. */
     const val WORN_TEXT: Int = 20_000
 
+    /** The id of `[clientscript,wear_remove_option]` in `clientscript.sym`. */
+    const val REMOVE_OPTION: Int = 20_001
+
     override fun onPackCs2Task() {
         resourceFile<PlateClientScripts>("cs2/[clientscript,wear_fortified_level]")
-        resourceFile<PlateClientScripts>("cs2/[clientscript,cc_outline_swapper]")
+        resourceFile<PlateClientScripts>("cs2/[clientscript,wear_remove_option]")
+        resourceFile<PlateClientScripts>("cs2/[proc,inventory_setophelds]")
+        resourceFile<PlateClientScripts>("cs2/[proc,wear_updateslot]")
+        resourceFile<PlateClientScripts>("cs2/[proc,interface_inv_draw_slot_big]")
     }
 }

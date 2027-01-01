@@ -8,6 +8,8 @@ kotlin {
 
 dependencies {
     implementation(libs.guice)
+    implementation(libs.netty.buffer)
+    implementation(libs.openrs2.buffer)
     implementation(libs.openrs2.cache)
     implementation(projects.api.type.typeBuilders)
     implementation(projects.api.type.typeEditors)

@@ -2,6 +2,7 @@ package org.rsmod.api.inv
 
 import jakarta.inject.Inject
 import org.rsmod.api.config.refs.components
+import org.rsmod.api.player.interact.FortifyInteractions
 import org.rsmod.api.player.interact.HeldInteractions
 import org.rsmod.api.player.output.UpdateInventory.resendSlot
 import org.rsmod.api.player.protect.ProtectedAccessLauncher
@@ -23,6 +24,7 @@ public class HeldOpScript
 private constructor(
     private val eventBus: EventBus,
     private val interactions: HeldInteractions,
+    private val fortifyInteractions: FortifyInteractions,
     private val protectedAccess: ProtectedAccessLauncher,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
@@ -33,6 +35,10 @@ private constructor(
     private fun IfOverlayButton.opHeldButton() {
         if (op == IfButtonOp.Op10) {
             interactions.examine(player, player.inv, comsub)
+            return
+        }
+        if (op == FortifyInteractions.FORTIFY_OP || op == FortifyInteractions.UNFORTIFY_OP) {
+            player.opFortify(comsub, op)
             return
         }
         val heldOp = op.toHeldOp() ?: throw IllegalStateException("Op not supported: $this")
@@ -49,6 +55,15 @@ private constructor(
             clearPendingAction()
             interactions.interact(this, inv, invSlot, op)
         }
+    }
+
+    private fun Player.opFortify(invSlot: Int, op: IfButtonOp) {
+        ifClose(eventBus)
+        if (isAccessProtected) {
+            resendSlot(inv, 0)
+            return
+        }
+        protectedAccess.launch(this) { fortifyInteractions.interact(this, inv, invSlot, op) }
     }
 
     private fun IfOverlayDrag.dragHeldButton() {

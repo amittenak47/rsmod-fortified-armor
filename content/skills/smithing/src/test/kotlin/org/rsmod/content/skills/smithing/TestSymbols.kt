@@ -42,8 +42,11 @@ internal object TestSymbols {
         }
     }
 
+    /** Some references are in a list. (e.g., a piece of armor in all of its colours) */
     fun typesOf(references: Any): List<CacheType> =
         references.javaClass.declaredFields
             .onEach { it.isAccessible = true }
-            .mapNotNull { it.get(references) as? CacheType }
+            .map { it.get(references) }
+            .flatMap { it as? List<*> ?: listOf(it) }
+            .filterIsInstance<CacheType>()
 }

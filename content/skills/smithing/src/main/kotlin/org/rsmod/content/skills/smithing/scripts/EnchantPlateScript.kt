@@ -15,7 +15,7 @@ import org.rsmod.api.player.ui.IfOverlayButtonT
 import org.rsmod.api.script.onIfOverlayButtonT
 import org.rsmod.api.spells.MagicSpellRegistry
 import org.rsmod.content.skills.smithing.PlateEnchanting
-import org.rsmod.content.skills.smithing.ShardMetal
+import org.rsmod.content.skills.smithing.Reinforcement
 import org.rsmod.content.skills.smithing.ShardRecipe
 import org.rsmod.content.skills.smithing.StudGem
 import org.rsmod.content.skills.smithing.enchantPlate
@@ -25,7 +25,9 @@ import org.rsmod.game.type.obj.UnpackedObjType
 import org.rsmod.plugin.scripts.PluginScript
 import org.rsmod.plugin.scripts.ScriptContext
 
-/** Casting one of the `Lvl-1` to `Lvl-5 Enchant` spells on a fortified plate in the inventory. */
+/**
+ * Casting one of the `Lvl-1` to `Lvl-5 Enchant` spells on a plate or metal fabric in the inventory.
+ */
 class EnchantPlateScript
 @Inject
 constructor(
@@ -48,6 +50,9 @@ constructor(
 
     private fun IfOverlayButtonT.castOnHeld(gem: StudGem) {
         val targetObj = this.targetObj ?: return resendSlot(player.inv, 0)
+        if (player.isDelayed) {
+            return resendSlot(player.inv, 0)
+        }
         player.clearPendingAction(eventBus)
         player.resetFaceEntity()
         if (player.isAccessProtected) {
@@ -65,36 +70,52 @@ constructor(
         when (val result = PlateEnchanting.check(gem, target, invTotal(inv, gem.studs))) {
             is PlateEnchanting.Result.NotFortifiedPlate -> mes(constants.dm_default)
 
+            is PlateEnchanting.Result.Blighted ->
+                mes(
+                    if (result.plate.material == null) {
+                        "You can't enchant a blighted plate."
+                    } else {
+                        "You can't enchant blighted fabric."
+                    }
+                )
+
             is PlateEnchanting.Result.WrongSpell -> {
-                val spell = enchantSpells.getValue(result.metal.gem)
-                mes("You need to cast ${spell.name} on a ${result.metal.displayName} plate.")
+                val metal = result.plate.metal
+                val spell = enchantSpells.getValue(metal.gem)
+                val target =
+                    if (result.plate.material == null) {
+                        "a ${metal.displayName} plate"
+                    } else {
+                        "${metal.displayName} fabric"
+                    }
+                mes("You need to cast ${spell.name} on $target.")
             }
 
             is PlateEnchanting.Result.NotEnoughStuds ->
                 mes(
                     "You need ${ShardRecipe.STUDS_PER_ENCHANT} ${gem.displayName} studs to " +
-                        "enchant this plate. You have ${result.held}."
+                        "enchant this ${result.plate.noun}. You have ${result.held}."
                 )
 
-            is PlateEnchanting.Result.Allowed -> enchant(result.metal, slot)
+            is PlateEnchanting.Result.Allowed -> enchant(result.plate, slot)
         }
     }
 
-    private fun ProtectedAccess.enchant(metal: ShardMetal, slot: Int) {
-        val gem = metal.gem
+    private fun ProtectedAccess.enchant(plate: Reinforcement, slot: Int) {
+        val gem = plate.metal.gem
         val spell = enchantSpells.getValue(gem)
         // This also checks the Magic level, and tells the player what is missing.
         val cast = runes.attemptCast(player, PlateEnchanting.withPlateCost(spell))
         if (cast.isFailure()) {
             return
         }
-        val enchanted = player.enchantPlate(metal, slot)
+        val enchanted = player.enchantPlate(plate, slot)
         check(enchanted.success) { "Plate and studs were checked before: $enchanted" }
         anim(gem.enchantAnim)
         spotanim(gem.enchantSpotanim, height = ENCHANT_HEIGHT)
         soundSynth(gem.enchantSound)
         statAdvance(stats.magic, spell.castXp)
-        mes("You set the studs in the plate and enchant it.")
+        mes("You set the studs in the ${plate.noun} and enchant it.")
     }
 
     private companion object {

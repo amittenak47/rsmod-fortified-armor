@@ -37,6 +37,9 @@ constructor(
         targetObj: UnpackedObjType,
         targetSlot: Int,
     ) {
+        if (isDelayed) {
+            return resendSlot(inv, 0)
+        }
         clearPendingAction(eventBus)
         resetFaceEntity()
         if (isAccessProtected) {

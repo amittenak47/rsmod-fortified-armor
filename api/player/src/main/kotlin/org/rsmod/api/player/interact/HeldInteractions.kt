@@ -32,6 +32,7 @@ import org.rsmod.game.inv.isType
 import org.rsmod.game.obj.Obj
 import org.rsmod.game.obj.ObjEntity
 import org.rsmod.game.obj.ObjScope
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.obj.UnpackedObjType
 import org.rsmod.map.CoordGrid
@@ -310,7 +311,7 @@ constructor(
     ) {
         val header = type.param(params.destroy_note_title)
         val text = type.param(params.destroy_note_desc)
-        val confirm = confirmDestroy(type, obj.count, header, text)
+        val confirm = confirmDestroy(obj, header, text)
         if (!confirm) {
             return
         }
@@ -441,7 +442,7 @@ constructor(
         type: UnpackedObjType,
     ) {
         objbox(
-            obj = type,
+            obj = obj,
             zoom = 400,
             "The item you are trying to put down " +
                 "is considered <col=7f0000>valuable</col>. " +
@@ -453,7 +454,7 @@ constructor(
                 true,
                 "No, don't put it down.",
                 false,
-                title = "${type.name}: Really put it down?",
+                title = "${FortifiedObjs.name(obj, type)}: Really put it down?",
             )
         if (confirm) {
             player.drop(inventory, dropSlot, obj, type)

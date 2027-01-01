@@ -16,6 +16,7 @@ import org.rsmod.game.movement.RouteRequestPathingEntity
 import org.rsmod.game.type.comp.ComponentTypeList
 import org.rsmod.game.type.interf.IfEvent
 import org.rsmod.game.type.interf.InterfaceTypeList
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.ui.Component
 
@@ -50,7 +51,8 @@ constructor(
 
         val interfaceType = interfaceTypes[message.asComponent]
         val componentType = componentTypes[message.asComponent]
-        val objType = message.selectedObj.takeIf { it != -1 }?.let(objTypes::get)
+        val selectedObj = FortifiedObjs.serverId(message.selectedObj)
+        val objType = selectedObj.takeIf { it != -1 }?.let(objTypes::get)
 
         val isValidInterface =
             player.ui.containsOverlay(interfaceType) || player.ui.containsModal(interfaceType)

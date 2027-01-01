@@ -317,6 +317,10 @@ public class Dialogue(
         text: String,
     ): Boolean = access.confirmDestroy(obj, count, header, text)
 
+    /** @see [ProtectedAccess.confirmDestroy] */
+    public suspend fun confirmDestroy(obj: InvObj, header: String, text: String): Boolean =
+        access.confirmDestroy(obj, header, text)
+
     /** @see [ProtectedAccess.delay] */
     public suspend fun delay(cycles: Int = 1): Unit = access.delay(cycles)
 

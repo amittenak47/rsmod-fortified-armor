@@ -16,6 +16,7 @@ import org.rsmod.game.type.comp.UnpackedComponentType
 import org.rsmod.game.type.interf.IfEvent
 import org.rsmod.game.type.interf.InterfaceTypeList
 import org.rsmod.game.type.interf.isType
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.ui.Component
 import org.rsmod.game.ui.UserInterfaceMap
@@ -52,7 +53,10 @@ constructor(
         val skipTargetVerification = selectedInterface.isType(targetInterface)
         if (!skipTargetVerification) {
             val isTargetOpenedModal = ui.containsModal(targetInterface)
-            val targetOpened = isTargetOpenedModal || ui.containsOverlay(targetInterface)
+            val targetOpened =
+                isTargetOpenedModal ||
+                    ui.containsOverlay(targetInterface) ||
+                    ui.containsTopLevel(targetInterface)
             if (!targetOpened) {
                 logger.debug { "Target interface is not open: message=$message, player=$player" }
                 return
@@ -68,8 +72,8 @@ constructor(
             return
         }
 
-        val selectedObjType = objTypes[message.selectedObj]
-        val targetObjType = objTypes[message.targetObj]
+        val selectedObjType = objTypes[FortifiedObjs.serverId(message.selectedObj)]
+        val targetObjType = objTypes[FortifiedObjs.serverId(message.targetObj)]
 
         val isSelectedOverlay = !isSelectedOpenedModal
         if (isSelectedOverlay) {

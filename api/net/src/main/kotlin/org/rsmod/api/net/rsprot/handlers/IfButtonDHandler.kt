@@ -17,6 +17,7 @@ import org.rsmod.game.type.comp.UnpackedComponentType
 import org.rsmod.game.type.interf.IfEvent
 import org.rsmod.game.type.interf.InterfaceTypeList
 import org.rsmod.game.type.interf.isType
+import org.rsmod.game.type.obj.FortifiedObjs
 import org.rsmod.game.ui.Component
 import org.rsmod.game.ui.UserInterfaceMap
 
@@ -122,11 +123,11 @@ constructor(
         return dragToEnabled
     }
 
-    private fun convertNullReplacement(type: Int?): Int? {
+    private fun convertNullReplacement(type: Int): Int? {
         return if (type == objs.null_item_placeholder.id) {
             null
         } else {
-            type
+            FortifiedObjs.serverId(type)
         }
     }
 }

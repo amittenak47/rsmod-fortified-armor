@@ -252,6 +252,22 @@ public class Player(
     public var skillAnimDelay: Int = -1
     public var refaceDelay: Int = -1
 
+    /** The next cycle that a fortified plate can be put on or taken off. */
+    public var plateDelay: Int = -1
+
+    /**
+     * The inventory slot of a fortified plate that was used on the icon of the worn equipment tab,
+     * or `-1`. It goes on the next worn armor that is clicked, until [pickedPlateDelay].
+     */
+    public var pickedPlateSlot: Int = -1
+    public var pickedPlateDelay: Int = -1
+
+    /**
+     * Holds up the next attack until this cycle, on top of what [actionDelay] does. Skills use
+     * [actionDelay] as well, and some would go faster if something else changed it.
+     */
+    public var attackHoldDelay: Int = -1
+
     public var lootDropDuration: Int? = null
 
     public val appearance: Appearance = Appearance()
