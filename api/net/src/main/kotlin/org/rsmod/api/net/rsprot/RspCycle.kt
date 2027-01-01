@@ -21,12 +21,14 @@ import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.util.EntityFaceAngle
 import org.rsmod.game.headbar.Headbar
 import org.rsmod.game.hit.Hitmark
+import org.rsmod.game.inv.InvObj
 import org.rsmod.game.movement.MoveSpeed
 import org.rsmod.game.region.Region
 import org.rsmod.game.region.zone.RegionZoneCopy
 import org.rsmod.game.seq.EntitySeq
 import org.rsmod.game.spot.EntitySpotanim
 import org.rsmod.game.type.obj.FortifiedObjs
+import org.rsmod.game.type.obj.FortifiedTextures
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.obj.Wearpos
 import org.rsmod.map.CoordGrid
@@ -392,6 +394,7 @@ class RspCycle(
 
         for (wearpos in Wearpos.visibleWearpos) {
             val obj = worn[wearpos.slot]
+            info.setPlateTextures(wearpos, obj)
             if (obj == null) {
                 info.setWornObj(wearpos.slot, -1, -1, -1)
                 continue
@@ -400,5 +403,20 @@ class RspCycle(
             val clientId = FortifiedObjs.clientId(obj)
             info.setWornObj(wearpos.slot, clientId, objType.wearpos2, objType.wearpos3)
         }
+    }
+
+    /**
+     * Plates have the same model for every metal, so the client has to be told which textures they
+     * have on this player, see [FortifiedTextures].
+     */
+    private fun PlayerAvatarExtendedInfo.setPlateTextures(wearpos: Wearpos, obj: InvObj?) {
+        val look = obj?.let(FortifiedObjs::clientLook)
+        if (look == null) {
+            // Otherwise the next obj in this slot would be given the textures as well.
+            resetObjTypeCustomisation(wearpos.slot)
+            return
+        }
+        setObjRetex1(wearpos.slot, 0, FortifiedTextures.first(look))
+        setObjRetex2(wearpos.slot, 1, FortifiedTextures.second(look))
     }
 }

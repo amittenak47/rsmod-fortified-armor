@@ -4,6 +4,10 @@ package org.rsmod.content.skills.smithing
 
 import com.google.inject.Injector
 import com.google.inject.Key
+import com.google.inject.TypeLiteral
+import io.netty.buffer.ByteBufUtil
+import java.nio.ByteBuffer
+import net.rsprot.protocol.api.NetworkService
 import net.rsprot.protocol.common.game.outgoing.inv.InventoryObject
 import net.rsprot.protocol.game.incoming.buttons.If3Button
 import net.rsprot.protocol.game.incoming.buttons.IfButtonD
@@ -32,6 +36,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode
 import org.openrs2.cache.Cache
 import org.rsmod.annotations.InternalApi
 import org.rsmod.annotations.Js5Cache
+import org.rsmod.api.cache.Js5Archives
 import org.rsmod.api.cache.types.obj.ObjTypeDecoder
 import org.rsmod.api.combat.commons.magic.Spellbook
 import org.rsmod.api.combat.commons.styles.MeleeAttackStyle.Aggressive
@@ -43,6 +48,7 @@ import org.rsmod.api.combat.formulas.MaxHitFormulae
 import org.rsmod.api.config.refs.content
 import org.rsmod.api.config.refs.params
 import org.rsmod.api.config.refs.stats
+import org.rsmod.api.config.refs.varobjs
 import org.rsmod.api.config.refs.varps
 import org.rsmod.api.game.process.GameCycle
 import org.rsmod.api.game.process.GameLifecycle
@@ -55,8 +61,11 @@ import org.rsmod.api.net.rsprot.handlers.OpObjHandler
 import org.rsmod.api.net.rsprot.handlers.OpPlayerHandler
 import org.rsmod.api.net.rsprot.handlers.OpPlayerTHandler
 import org.rsmod.api.net.rsprot.handlers.ResumePauseButtonHandler
+import org.rsmod.api.net.rsprot.provider.SimpleXteaProvider
 import org.rsmod.api.npc.interact.AiPlayerInteractions
 import org.rsmod.api.npc.opPlayer2
+import org.rsmod.api.obj.charges.ObjChargeManager
+import org.rsmod.api.obj.charges.ObjChargeManager.Companion.isFailure
 import org.rsmod.api.player.bonus.Fortification
 import org.rsmod.api.player.bonus.FortifiedArmor
 import org.rsmod.api.player.bonus.WornBonuses
@@ -69,6 +78,9 @@ import org.rsmod.api.registry.npc.NpcRegistry
 import org.rsmod.api.registry.npc.isSuccess
 import org.rsmod.api.repo.obj.ObjRepository
 import org.rsmod.api.testing.capture.CaptureClient
+import org.rsmod.api.type.updater.fortified.WornModel
+import org.rsmod.api.type.updater.fortified.WornModelDecoder
+import org.rsmod.api.type.updater.fortified.WornModelEncoder
 import org.rsmod.events.EventBus
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
@@ -84,6 +96,8 @@ import org.rsmod.game.type.loc.LocTypeList
 import org.rsmod.game.type.npc.NpcTypeList
 import org.rsmod.game.type.obj.ArmorStyle
 import org.rsmod.game.type.obj.FortifiedObjs
+import org.rsmod.game.type.obj.FortifiedTextures
+import org.rsmod.game.type.obj.FortifiedTextures.Fabric
 import org.rsmod.game.type.obj.ObjTypeList
 import org.rsmod.game.type.obj.UnpackedObjType
 import org.rsmod.game.type.obj.Wearpos
@@ -524,14 +538,9 @@ class PlatesInRealGameTest {
             val clientParams =
                 normal.paramMap?.primitiveMap.orEmpty() - params.attackrate.id - options
             // Melee armor never has metal fabric on it, so there are no copies for that.
-            val kinds =
-                if (ArmorStyle.of(type) == ArmorStyle.Melee) {
-                    listOf(Fortification.Iron)
-                } else {
-                    listOf(Fortification.Iron, Fortification.IronFabric)
-                }
-            for ((kind, plates) in kinds.flatMap { kind -> (1..3).map { kind to it } }) {
-                val obj = fortified(type.id, List(plates) { kind })
+            val kinds = if (FortifiedObjs.canBeWoven(type)) listOf(false, true) else listOf(false)
+            for ((isWoven, plates) in kinds.flatMap { kind -> (1..3).map { kind to it } }) {
+                val obj = fortified(type.id, List(plates) { Fortification.Iron }, isWoven)
                 val id = FortifiedObjs.clientId(obj)
                 assertEquals(type.id, FortifiedObjs.serverId(id))
                 assertTrue(copies.add(id))
@@ -548,7 +557,8 @@ class PlatesInRealGameTest {
                 assertEquals(copyParams, copy.paramMap?.primitiveMap.orEmpty()) { copy.name }
                 val expected =
                     normal.copy(name = copy.name, stockmarket = false, paramMap = copy.paramMap)
-                assertEquals(expected, copy.copy(internalId = type.id)) { copy.name }
+                val actual = copy.copy(internalId = type.id)
+                assertEquals(expected.withoutLooks(), actual.withoutLooks()) { copy.name }
             }
         }
         // The client is sent the id of worn objs plus 2,048 in two bytes.
@@ -1002,8 +1012,286 @@ class PlatesInRealGameTest {
         player.send(get<If3ButtonHandler>(), If3Button(inventory, 5, -1, 3))
     }
 
-    private fun fortified(id: Int, plates: List<Fortification>): InvObj =
-        FortifiedArmor.withFortifications(InvObj(id, 1), plates)
+    @Test
+    fun `the client has every model and texture that the plates on all armor need`() {
+        val cache = injector.getInstance(Key.get(Cache::class.java, Js5Cache::class.java))
+        val clientTypes = ObjTypeDecoder.decodeAll(cache)
+        for (id in FortifiedTextures.ids) {
+            val texture = cache.bytes(Js5Archives.TEXTURES, group = 0, file = id)
+            val sprite = ByteBuffer.wrap(texture).getShort().toInt() and 0xffff
+            val pixels = cache.bytes(Js5Archives.SPRITES, sprite, file = 0)
+            val size = ByteBuffer.wrap(pixels).getShort(pixels.size - 15).toInt()
+            assertTrue(size == 64 || size == 128) { "$id: $size" }
+            // The first colour is transparent in the client. Only threads have something around
+            // them, and everything else should have no holes.
+            val hasHoles = pixels.drop(1).take(size * size).any { it == 0.toByte() }
+            assertEquals(id >= FortifiedTextures.EDGES, hasHoles) { "$id" }
+        }
+
+        val frames = mutableMapOf<Int, Int>()
+        val decoded = mutableMapOf<Int, WornModel>()
+        fun decode(id: Int): WornModel =
+            decoded.getOrPut(id) {
+                val data = cache.bytes(Js5Archives.MODELS, id, file = 0)
+                frames[id] = textureFrames(data)
+                WornModelDecoder.decode(data)
+            }
+
+        val mostFrames = mutableMapOf<Int, Int>()
+        val mostFaces = mutableMapOf<Int, Int>()
+        val mostPoints = mutableMapOf<Int, Int>()
+        var withPlates = 0
+        val copies = clientTypes.values.filter { it.id in FortifiedObjs.copyIds }
+        for (copy in copies) {
+            val own = copy.retexS.map(Short::toInt)
+            assertEquals(2, own.size) { copy.name }
+            assertEquals(own, copy.retexD.map(Short::toInt)) { copy.name }
+            val armor = clientTypes.getValue(FortifiedObjs.serverId(copy.id))
+            for ((normal, fortified) in armor.wornModels().zip(copy.wornModels())) {
+                // The client stops at the first missing one, and needs all others.
+                val used = fortified.takeWhile { it != -1 }
+                assertEquals(used, fortified.filter { it != -1 }) { copy.name }
+                val before = normal.takeWhile { it != -1 }
+                assertEquals(before.isEmpty(), used.isEmpty()) { copy.name }
+
+                val textures = used.flatMap { decode(it).textures.toList() }
+                val plates = textures.filter { it in FortifiedTextures.ids }
+                assertTrue(plates.all { it in own }) { "${copy.name}: ${plates.distinct()}" }
+                val faces = used.sumOf { decode(it).faceCount }
+                val facesBefore = before.sumOf { decode(it).faceCount }
+                assertTrue(faces == facesBefore || (faces > facesBefore && plates.isNotEmpty()))
+                withPlates += if (plates.isNotEmpty()) 1 else 0
+                val count = used.sumOf(frames::getValue)
+                mostFrames.merge(copy.wearpos1, count, ::maxOf)
+                mostFaces.merge(copy.wearpos1, faces, ::maxOf)
+                mostPoints.merge(copy.wearpos1, used.sumOf { decode(it).pointCount }, ::maxOf)
+            }
+        }
+        println(
+            "$withPlates of ${copies.size * 2} worn copies have plates, with ${decoded.size} " +
+                "models. Most texture frames: $mostFrames, faces: $mostFaces, points: $mostPoints"
+        )
+        assertTrue(withPlates > copies.size)
+        // The client counts these in one byte for everything that a player wears.
+        assertTrue(mostFrames.values.sum() <= WornModelEncoder.MAX_FRAMES) { "$mostFrames" }
+        // The client has this much room for one player, and capes and weapons need some as well.
+        assertTrue(mostFaces.values.sum() < 6500) { "$mostFaces" }
+        assertTrue(mostPoints.values.sum() < 6500) { "$mostPoints" }
+    }
+
+    @Test
+    fun `other players are told which plates are on worn armor`() {
+        val player = logIn()
+        val torso = Wearpos.Torso
+        val client = player.useRealLooks()
+        val body = obj("rune_platebody")
+        player.worn[torso.slot] = InvObj(body, 1)
+        player.worn[Wearpos.Legs.slot] = InvObj(obj("rune_platelegs"), 1)
+        player.rebuildAppearance()
+        tick()
+        val normal = client.appearance()
+        assertEquals(body, normal.objs[torso])
+        assertEquals(emptyMap<Wearpos, Map<Int, Int>>(), normal.textures)
+
+        // Puts the plates on in the same way as a player does, so the game has to notice it.
+        val expected =
+            mapOf(
+                "mithril_fortified_plate" to
+                    listOf(
+                        FortifiedTextures.metal(metal = 2, isBlighted = false),
+                        FortifiedTextures.metalStuds(metal = 2, isBlighted = false),
+                    ),
+                "runite_enchanted_fortified_plate" to
+                    listOf(
+                        FortifiedTextures.metal(metal = 4, isBlighted = false),
+                        FortifiedTextures.gemStuds(metal = 4),
+                    ),
+                "iron_blighted_fortified_plate" to
+                    listOf(
+                        FortifiedTextures.metal(metal = 0, isBlighted = true),
+                        FortifiedTextures.metalStuds(metal = 0, isBlighted = true),
+                    ),
+            )
+        for ((plate, textures) in expected) {
+            player.worn[torso.slot] = InvObj(body, 1)
+            for (plates in 1..3) {
+                player.inv[0] = InvObj(obj(plate), 1)
+                player.useOnWorn(slot = 0, "wornitems:slot4")
+                // The next plate does not fit any earlier than that.
+                tick(TICKS_PER_PLATE)
+                assertEquals(plates, player.plates(torso).size) { player.said() }
+                val looks = client.appearance()
+                val copy = FortifiedObjs.clientId(checkNotNull(player.worn[torso.slot]))
+                assertEquals(body, FortifiedObjs.serverId(copy))
+                assertEquals(normal.objs + (torso to copy), looks.objs) { plate }
+                val sent = textures.withIndex().associate { it.index to it.value }
+                assertEquals(mapOf(torso to sent), looks.textures) { plate }
+            }
+        }
+
+        // The textures belong to the slot, so other armor would get them without a reset.
+        player.worn[torso.slot] = InvObj(obj("iron_platebody"), 1)
+        player.rebuildAppearance()
+        tick()
+        assertEquals(normal.objs + (torso to obj("iron_platebody")), client.appearance().objs)
+        assertEquals(emptyMap<Wearpos, Map<Int, Int>>(), client.appearance().textures)
+        player.worn[torso.slot] = fortified(body, listOf(Fortification.Iron))
+        player.rebuildAppearance()
+        tick()
+        assertEquals(setOf(torso), client.appearance().textures.keys)
+        player.worn[torso.slot] = null
+        player.rebuildAppearance()
+        tick()
+        assertEquals(normal.objs - torso, client.appearance().objs)
+        assertEquals(emptyMap<Wearpos, Map<Int, Int>>(), client.appearance().textures)
+    }
+
+    @Test
+    fun `other players are told about metal fabric, and only if their client has it`() {
+        val player = logIn()
+        val client = player.useRealLooks()
+        val torso = Wearpos.Torso
+        val legs = Wearpos.Legs
+        val hide = named("Black d'hide body", torso)
+        val plates = List(2) { Fortification.Adamantite }
+        player.worn[torso.slot] = fortified(hide, plates, isWoven = true)
+        // This can not happen in the game. There are no copies for it, so it looks like plates.
+        player.worn[legs.slot] = fortified(obj("rune_platelegs"), plates, isWoven = true)
+        player.rebuildAppearance()
+        tick()
+        val looks = client.appearance()
+        val edge = FortifiedTextures.edge(metal = 3, Fabric.Normal)
+        val thread = FortifiedTextures.thread(metal = 3, Fabric.Normal)
+        val metal = FortifiedTextures.metal(metal = 3, isBlighted = false)
+        val studs = FortifiedTextures.metalStuds(metal = 3, isBlighted = false)
+        assertEquals(
+            mapOf(torso to mapOf(0 to edge, 1 to thread), legs to mapOf(0 to metal, 1 to studs)),
+            looks.textures,
+        )
+        val solid = FortifiedObjs.clientId(fortified(hide, plates))
+        assertEquals(solid + FortifiedObjs.MAX_PLATES, looks.objs[torso])
+
+        // The light in the threads is different for these, so both textures change.
+        val kinds =
+            mapOf(
+                Fortification.EnchantedRunite to (4 to Fabric.Enchanted),
+                Fortification.BlightedIron to (0 to Fabric.Blighted),
+            )
+        for ((kind, look) in kinds) {
+            val (own, fabric) = look
+            player.worn[torso.slot] = fortified(hide, listOf(kind), isWoven = true)
+            player.rebuildAppearance()
+            tick()
+            val sent = client.appearance().textures[torso]
+            val expected =
+                mapOf(
+                    0 to FortifiedTextures.edge(own, fabric),
+                    1 to FortifiedTextures.thread(own, fabric),
+                )
+            assertEquals(expected, sent) { "$kind" }
+        }
+
+        // Without copies the client gets the normal id, and does not know about the textures.
+        val types = get<ObjTypeList>().values
+        val cache = injector.getInstance(Key.get(Cache::class.java, Js5Cache::class.java))
+        try {
+            FortifiedObjs.load(types)
+            player.rebuildAppearance()
+            tick()
+            val without = client.appearance()
+            assertEquals(hide, without.objs[torso])
+            assertEquals(emptyMap<Wearpos, Map<Int, Int>>(), without.textures)
+        } finally {
+            FortifiedObjs.load(ObjTypeDecoder.decodeAll(cache).values)
+        }
+    }
+
+    @Test
+    fun `other players see it when a monster breaks a plate off`() {
+        val player = logIn()
+        val client = player.useRealLooks()
+        val torso = Wearpos.Torso
+        val body = obj("rune_platebody")
+        player.worn[torso.slot] = fortified(body, listOf(Fortification.Runite))
+        player.rebuildAppearance()
+        tick()
+        assertTrue(client.appearance().objs[torso] in FortifiedObjs.copyIds)
+
+        val goblinType = get<NpcTypeList>().values.first { it.name == "Goblin" && it.vislevel == 2 }
+        val goblin = Npc(goblinType, player.coords.translateX(1))
+        assertTrue(get<NpcRegistry>().add(goblin).isSuccess())
+        var ticks = 0
+        while (player.plates(torso).isNotEmpty() && ticks++ < 600) {
+            goblin.opPlayer2(player, get<AiPlayerInteractions>())
+            goblin.hitpoints = goblinType.hitpoints
+            player.statMap.setCurrentLevel(stats.hitpoints, 99)
+            tick()
+        }
+        assertEquals(body, client.appearance().objs[torso])
+        assertEquals(emptyMap<Wearpos, Map<Int, Int>>(), client.appearance().textures)
+    }
+
+    @Test
+    fun `other players see it when a worn obj runs out of charges`() {
+        val player = logIn()
+        val client = player.useRealLooks()
+        val hand = Wearpos.RightHand
+        val charged = obj("tumekens_shadow")
+        val vars = varobjs.tumeken_charges
+        player.worn[hand.slot] = InvObj(charged, 1, vars = 2 shl vars.bits.first)
+        player.rebuildAppearance()
+        for (left in listOf("tumekens_shadow", "tumekens_shadow_uncharged")) {
+            val result = get<ObjChargeManager>().reduceWornCharges(player, hand, vars, 1)
+            assertFalse(result.isFailure())
+            tick()
+            assertEquals(obj(left), player.worn[hand.slot]?.id)
+            assertEquals(obj(left), client.appearance().objs[hand])
+        }
+    }
+
+    /** From now on the server prepares the looks of this player for a client, in every tick. */
+    private fun Player.useRealLooks(): AppearanceClientCycle {
+        val service =
+            injector.getInstance(Key.get(object : TypeLiteral<NetworkService<Player>>() {}))
+        val client = AppearanceClientCycle(slotId, service, get<SimpleXteaProvider>(), get(), get())
+        clientCycle = client
+        return client
+    }
+
+    /** Everything except for the worn models and textures, which the plates are added to. */
+    private fun UnpackedObjType.withoutLooks(): UnpackedObjType =
+        copy(
+            manwear = -1,
+            manwear2 = -1,
+            manwear3 = -1,
+            womanwear = -1,
+            womanwear2 = -1,
+            womanwear3 = -1,
+            retexS = ShortArray(0),
+            retexD = ShortArray(0),
+        )
+
+    /** The models for a man, and the ones for a woman. */
+    private fun UnpackedObjType.wornModels(): List<List<Int>> =
+        listOf(listOf(manwear, manwear2, manwear3), listOf(womanwear, womanwear2, womanwear3))
+
+    /** Also counts the ones that no face uses, because the client does that too. */
+    private fun textureFrames(model: ByteArray): Int {
+        val isNewest = model.last() == (-3).toByte()
+        val end = model.size - if (isNewest) 26 else 23
+        return model[end + 4].toInt() and 0xff
+    }
+
+    private fun Cache.bytes(archive: Int, group: Int, file: Int): ByteArray {
+        val buf = read(archive, group, file)
+        return ByteBufUtil.getBytes(buf).also { buf.release() }
+    }
+
+    private fun fortified(id: Int, plates: List<Fortification>, isWoven: Boolean = false): InvObj {
+        val obj = FortifiedArmor.withFortifications(InvObj(id, 1), plates)
+        val woven = if (isWoven) FortifiedObjs.wovenBits.sumOf { 1 shl it.first } else 0
+        return obj.copy(vars = obj.vars or woven)
+    }
 
     /** Sends [inv] in both ways that there are, and returns the id that the client got twice. */
     private fun sentId(player: Player, inv: Inventory, slot: Int): Int {
@@ -1192,6 +1480,9 @@ class PlatesInRealGameTest {
         CombinedId(get<ComponentTypeList>().values.first { it.internalName == name }.packed)
 
     private companion object {
+        /** How long a player has to wait before the next plate can be put on. */
+        private const val TICKS_PER_PLATE = 2
+
         private const val MEASURED_TICKS = 1_500
 
         private const val INVENTORY = "inventory:items"

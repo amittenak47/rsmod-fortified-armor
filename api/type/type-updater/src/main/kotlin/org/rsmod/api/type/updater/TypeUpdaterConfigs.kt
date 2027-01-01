@@ -58,6 +58,7 @@ import org.rsmod.game.type.mod.ModLevelTypeBuilder
 import org.rsmod.game.type.mod.UnpackedModLevelType
 import org.rsmod.game.type.npc.NpcTypeBuilder
 import org.rsmod.game.type.npc.UnpackedNpcType
+import org.rsmod.game.type.obj.FortifiedOrbit
 import org.rsmod.game.type.obj.ObjTypeBuilder
 import org.rsmod.game.type.obj.UnpackedObjType
 import org.rsmod.game.type.param.ParamTypeBuilder
@@ -114,7 +115,9 @@ constructor(
     }
 
     private fun encodeFortifiedObjs(objs: Map<Int, UnpackedObjType>, ctx: EncoderContext) {
-        Cache.open(js5CachePath).use { FortifiedObjPacker.encodeAll(it, objs, ctx) }
+        // The allocator must also skip orbit models, which are packed separately.
+        val reservedModels = names.models.values.toSet() + FortifiedOrbit.models
+        FortifiedObjPacker.encodeAll(js5CachePath, objs, ctx, reservedModels)
     }
 
     /**

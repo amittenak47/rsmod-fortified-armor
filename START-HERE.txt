@@ -137,12 +137,10 @@ How it looks when worn
   and direction. It wobbles and turns. Running makes it twice as fast and
   much wilder. Ranged armor gets metal plates on hide. All other armor
   gets thick metal joints. Fabric runs braided threads of metal through the
-  armor: along the scales of dragonhide, and straight down on robes. More of
-  them cover more of the piece. If a piece holds different ones, the first one
-  you put on decides. Blighted ones are much darker.
-
-  The floating mage plates are in the game. The worn melee and ranged plates
-  and the fabric are still being added.
+  armor: along the scales of dragonhide, and straight down on robes, but never
+  over the trims. A light runs through every thread at its own moment. More
+  fabric adds more threads. If a piece holds different ones, the first one you
+  put on decides. Blighted ones are much darker.
 
 Where to change things (Ctrl+P in VS Code finds the files)
 

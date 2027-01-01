@@ -1,9 +1,18 @@
 package org.rsmod.api.type.updater
 
+import java.nio.file.Path
 import org.openrs2.cache.Cache
+import org.openrs2.cache.Store
 import org.rsmod.api.cache.types.obj.ObjTypeEncoder
 import org.rsmod.api.cache.util.EncoderContext
+import org.rsmod.api.type.updater.fortified.ModelIds
+import org.rsmod.api.type.updater.fortified.PlateModelWriter
+import org.rsmod.api.type.updater.fortified.PlateModels
+import org.rsmod.api.type.updater.fortified.PlateShapes
+import org.rsmod.api.type.updater.fortified.PlateTextures
+import org.rsmod.api.type.updater.fortified.shape.ArmorPlates
 import org.rsmod.game.type.obj.FortifiedObjs
+import org.rsmod.game.type.obj.FortifiedTextures
 import org.rsmod.game.type.obj.UnpackedObjType
 import org.rsmod.game.type.util.ParamMap
 
@@ -13,13 +22,43 @@ import org.rsmod.game.type.util.ParamMap
  * them, and they could end up as real items if it knew them.
  */
 public object FortifiedObjPacker {
-    /** @param objs all objs by their id, including the ones that were built or edited just now. */
-    public fun encodeAll(js5Cache: Cache, objs: Map<Int, UnpackedObjType>, ctx: EncoderContext) {
-        ObjTypeEncoder.encodeAll(js5Cache, createNormalArmor(objs) + createCopies(objs), ctx)
-        // Extra models and textures for `withPlatesOn` have to be written to `js5Cache` here.
+    /**
+     * Writes the copies together with the models and textures of the plates on them.
+     *
+     * @param js5CachePath the cache of the client, which must not be open anywhere else.
+     * @param objs all objs by their id, including the ones that were built or edited just now.
+     * @param reservedModels the ids of models that are added to the cache by something else.
+     */
+    public fun encodeAll(
+        js5CachePath: Path,
+        objs: Map<Int, UnpackedObjType>,
+        ctx: EncoderContext,
+        reservedModels: Set<Int> = emptySet(),
+    ) {
+        encodeAll(js5CachePath, objs, ctx, reservedModels, ArmorPlates)
     }
 
-    public fun createCopies(objs: Map<Int, UnpackedObjType>): List<UnpackedObjType> {
+    internal fun encodeAll(
+        js5CachePath: Path,
+        objs: Map<Int, UnpackedObjType>,
+        ctx: EncoderContext,
+        reservedModels: Set<Int>,
+        shapes: PlateShapes,
+    ) {
+        val ids = ModelIds(reservedModels)
+        Cache.open(js5CachePath).use { cache ->
+            val copies = PlateModels(cache, shapes, ids).addTo(create(objs))
+            ObjTypeEncoder.encodeAll(cache, createNormalArmor(objs) + copies, ctx)
+            PlateTextures.encodeAll(cache)
+        }
+        Store.open(js5CachePath).use { PlateModelWriter.write(it, ids.models) }
+    }
+
+    /** Returns the copies without the models of their plates, for which the cache is needed. */
+    public fun createCopies(objs: Map<Int, UnpackedObjType>): List<UnpackedObjType> =
+        create(objs).map { it.type }
+
+    internal fun create(objs: Map<Int, UnpackedObjType>): List<PlateModels.Copy> {
         val taken = objs.values.filter { it.id in FortifiedObjs.copyIds }
         check(taken.isEmpty()) {
             "Obj ids ${FortifiedObjs.copyIds} are only for copies of fortified armor, but these " +
@@ -34,15 +73,21 @@ public object FortifiedObjPacker {
 
         val names = objs.values.mapTo(HashSet()) { it.name }
         return armor.flatMapIndexed { index, type ->
+            check(type.retexS.isEmpty()) {
+                "The client can only give armor other textures for each player if there are " +
+                    "exactly two of them, and this has its own: ${type.id} (${type.name})"
+            }
             val name = FortifiedObjs.copyName(type.name, names)
             val kinds = if (FortifiedObjs.canBeWoven(type)) listOf(false, true) else listOf(false)
             kinds.flatMap { isWoven ->
                 (1..FortifiedObjs.MAX_PLATES).map { plates ->
-                    type
-                        .copy(
+                    val copy =
+                        type.copy(
                             name = name,
                             // Otherwise the client finds all copies in its item search as well.
                             stockmarket = false,
+                            retexS = textures(isWoven),
+                            retexD = textures(isWoven),
                             internalId = FortifiedObjs.copyId(index, plates, isWoven),
                             internalName = null,
                             paramMap =
@@ -51,7 +96,7 @@ public object FortifiedObjPacker {
                                     unfortify = true,
                                 ),
                         )
-                        .withPlatesOn(plates, isWoven)
+                    PlateModels.Copy(type, plates, isWoven, copy)
                 }
             }
         }
@@ -83,11 +128,13 @@ public object FortifiedObjPacker {
     }
 
     /**
-     * The place to change how armor looks on the player while it has this number of [plates].
-     * - The client only draws `manwear3` if there is a `manwear2` as well, and the same goes for
-     *   `womanwear3` and `womanwear2`.
-     * - It does not draw the player at all if any of these models are missing from its cache.
+     * The textures of the plates that are different for each player. They are replaced by the same
+     * ones here, which makes the client ready to be sent other ones, see [FortifiedTextures].
      */
-    @Suppress("UNUSED_PARAMETER")
-    private fun UnpackedObjType.withPlatesOn(plates: Int, isWoven: Boolean): UnpackedObjType = this
+    private fun textures(isWoven: Boolean): ShortArray =
+        if (isWoven) {
+            shortArrayOf(FortifiedTextures.EDGES.toShort(), FortifiedTextures.THREAD.toShort())
+        } else {
+            shortArrayOf(FortifiedTextures.MAIN.toShort(), FortifiedTextures.STUDS.toShort())
+        }
 }

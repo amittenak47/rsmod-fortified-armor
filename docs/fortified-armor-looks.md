@@ -1,7 +1,6 @@
 # Fortified armor looks and recipes
 
-The recipes and the floating mage plates are in the game. The melee, ranged and fabric looks shown
-here are drawings. They are still being added to the game.
+All of this is in the game.
 
 ## Which look a piece gets
 
@@ -62,13 +61,17 @@ Shops do not buy armor while it has plates or fabric on it.
 ## Metal fabric on the armor
 
 Braided threads of metal run through the armor itself. The armor keeps its own shape and colours,
-and nothing floats.
+and nothing floats. A light runs through every thread, and threads next to each other never light up
+at the same time. In enchanted fabric the light has the colour of the gem.
 
 | Number on the piece | Ranged | Magic |
 | --- | --- | --- |
 | 1 | One thread down the middle of every scale | A few straight threads from top to bottom |
-| 2 | A thread along both sides of every scale | A few more threads |
+| 2 | A thread along both sides of every scale | One or two more threads on each side |
 | 3 | Both sides and the middle of every scale | More again, still with plenty of robe between them |
+
+Parts of dragonhide without scales, like the back, get steep lines that cross each other. There are
+no threads on trims, such as the red cuffs and hem of dark mystic robes.
 
 ## Which plate decides the look
 

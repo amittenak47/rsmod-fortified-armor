@@ -84,44 +84,79 @@ public data class FortifiedLook(
  * colours per player if it has exactly two of them, and much of the armor already uses those for
  * something else. Textures do not have that problem, so every metal is a small plain texture.
  *
- * Models always use [MAIN] and [STUDS], or [WEAVE] and [STUDS]. Those are then replaced by the ones
- * that [main] and [studs] return.
+ * Models with plates always use [MAIN] and [STUDS]. Models with metal fabric use [EDGES] and
+ * [THREAD], which move, so that light runs along the threads. Those are then replaced by the ones
+ * that [first] and [second] return.
  */
 public object FortifiedTextures {
+    private const val METALS = FortifiedLook.METALS
+    private const val FABRICS = 3
+
     private const val FIRST = 140
-    private const val BLIGHTED = FortifiedLook.METALS
-
     private const val FIRST_METAL = FIRST
-    private const val FIRST_WEAVE = FIRST_METAL + 2 * FortifiedLook.METALS
-    private const val FIRST_STUDS = FIRST_WEAVE + 2 * FortifiedLook.METALS
-    private const val FIRST_GEM = FIRST_STUDS + 2 * FortifiedLook.METALS
+    private const val FIRST_STUDS = FIRST_METAL + 2 * METALS
+    private const val FIRST_GEM = FIRST_STUDS + 2 * METALS
+    private const val FIRST_EDGES = FIRST_GEM + METALS
+    private const val FIRST_THREAD = FIRST_EDGES + FABRICS * METALS
 
-    /** All ids, in the order: metals, weaves, studs (5 normal and 5 blighted each), 5 gems. */
-    public val ids: IntRange = FIRST until FIRST_GEM + FortifiedLook.METALS
+    /**
+     * All ids, in the order: metals, studs (5 normal and 5 blighted each), 5 gems, edges, threads
+     * (5 normal, 5 enchanted and 5 blighted each). RuneLite can not move textures with an id
+     * above 255.
+     */
+    public val ids: IntRange = FIRST until FIRST_THREAD + FABRICS * METALS
 
     public const val MAIN: Int = FIRST_METAL
-    public const val WEAVE: Int = FIRST_WEAVE
     public const val STUDS: Int = FIRST_STUDS
+    public const val EDGES: Int = FIRST_EDGES
+    public const val THREAD: Int = FIRST_THREAD
+
+    /** What metal fabric can be, which decides the colour of the light in its threads. */
+    public enum class Fabric {
+        Normal,
+        /** The light has the colour of the gem. */
+        Enchanted,
+        Blighted,
+    }
 
     public fun metal(metal: Int, isBlighted: Boolean): Int = id(FIRST_METAL, metal, isBlighted)
-
-    public fun weave(metal: Int, isBlighted: Boolean): Int = id(FIRST_WEAVE, metal, isBlighted)
 
     public fun metalStuds(metal: Int, isBlighted: Boolean): Int = id(FIRST_STUDS, metal, isBlighted)
 
     /** The colour of the gem that a plate of this [metal] is enchanted with. */
     public fun gemStuds(metal: Int): Int = id(FIRST_GEM, metal, isBlighted = false)
 
-    /** The texture that replaces [MAIN] or [WEAVE]. */
-    public fun main(look: FortifiedLook): Int =
-        if (look.isWoven) weave(look.metal, look.isBlighted) else metal(look.metal, look.isBlighted)
+    /** A short thread along the edge of a scale on dragonhide. */
+    public fun edge(metal: Int, fabric: Fabric): Int = id(FIRST_EDGES, metal, fabric)
 
-    /** The texture that replaces [STUDS]. */
-    public fun studs(look: FortifiedLook): Int =
-        if (look.isEnchanted) gemStuds(look.metal) else metalStuds(look.metal, look.isBlighted)
+    /** A long thread of metal fabric. */
+    public fun thread(metal: Int, fabric: Fabric): Int = id(FIRST_THREAD, metal, fabric)
+
+    /** The texture that replaces [MAIN] or [EDGES]. */
+    public fun first(look: FortifiedLook): Int =
+        if (look.isWoven) edge(look.metal, look.fabric) else metal(look.metal, look.isBlighted)
+
+    /** The texture that replaces [STUDS] or [THREAD]. */
+    public fun second(look: FortifiedLook): Int =
+        when {
+            look.isWoven -> thread(look.metal, look.fabric)
+            look.isEnchanted -> gemStuds(look.metal)
+            else -> metalStuds(look.metal, look.isBlighted)
+        }
+
+    private val FortifiedLook.fabric: Fabric
+        get() =
+            when {
+                isBlighted -> Fabric.Blighted
+                isEnchanted -> Fabric.Enchanted
+                else -> Fabric.Normal
+            }
+
+    private fun id(first: Int, metal: Int, fabric: Fabric): Int =
+        id(first + fabric.ordinal * METALS, metal, isBlighted = false)
 
     private fun id(first: Int, metal: Int, isBlighted: Boolean): Int {
-        require(metal in 0 until FortifiedLook.METALS) { "Unknown metal: $metal" }
-        return first + metal + if (isBlighted) BLIGHTED else 0
+        require(metal in 0 until METALS) { "Unknown metal: $metal" }
+        return first + metal + if (isBlighted) METALS else 0
     }
 }

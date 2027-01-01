@@ -25,10 +25,13 @@ import org.rsmod.api.type.builders.synth.SynthCollector
 import org.rsmod.api.type.symbols.name.NameMapping
 import org.rsmod.api.type.updater.FortifiedObjPacker
 import org.rsmod.api.type.updater.TypeUpdaterClientResources
+import org.rsmod.api.type.updater.fortified.WornModel
+import org.rsmod.api.type.updater.fortified.WornModelEncoder
 import org.rsmod.content.skills.smithing.configs.PlateClientScripts
 import org.rsmod.content.skills.smithing.configs.PlateSounds
 import org.rsmod.content.skills.smithing.configs.ShardModels
 import org.rsmod.game.type.obj.FortifiedObjs
+import org.rsmod.game.type.obj.FortifiedTextures
 import org.rsmod.game.type.obj.UnpackedObjType
 import org.rsmod.game.type.obj.Wearpos
 import org.rsmod.game.type.util.ParamMap
@@ -113,7 +116,11 @@ class CachePackingTest {
         DiskStore.create(directory).use { it.create(Store.ARCHIVESET) }
         val clientParams = setOf(FortifiedObjs.FORTIFY_PARAM, FortifiedObjs.UNFORTIFY_PARAM)
         val context = EncoderContext.client(clientParams, emptySet(), emptySet())
-        Cache.open(directory).use { FortifiedObjPacker.encodeAll(it, objs, context) }
+        Cache.open(directory).use { cache ->
+            val worn = Unpooled.wrappedBuffer(WornModelEncoder.encode(wornModel()))
+            cache.write(Js5Archives.MODELS, MODEL + 1, file = 0, worn)
+        }
+        FortifiedObjPacker.encodeAll(directory, objs, context)
 
         val read = Cache.open(directory).use { ObjTypeDecoder.decodeAll(it) }
         val names = listOf("Rune platebody (f)", "Masori body (fortified)", "Masori body (f++)")
@@ -142,10 +149,92 @@ class CachePackingTest {
             assertEquals(Wearpos.Torso.slot, type.wearpos1)
             assertEquals(listOf<Short>(10), type.recolS.toList())
             assertEquals(listOf<Short>(20), type.recolD.toList())
-            assertEquals(listOf<Short>(30), type.retexS.toList())
-            assertEquals(listOf<Short>(40), type.retexD.toList())
+            val textures = listOf(FortifiedTextures.MAIN, FortifiedTextures.STUDS)
+            assertEquals(textures, type.retexS.map(Short::toInt))
+            assertEquals(textures, type.retexD.map(Short::toInt))
             assertEquals("Wear", type.iop[1])
             assertFalse(type.stockmarket)
+        }
+    }
+
+    @Test
+    fun `ranged and magic armor is packed with metal fabric as well`(@TempDir directory: Path) {
+        val robe = armor(4_091, "Mystic robe top")
+        val bonuses = mapOf(MAGIC_ATTACK to 20)
+        val objs = mapOf(robe.id to robe.copy(paramMap = ParamMap(bonuses, bonuses)))
+        DiskStore.create(directory).use { it.create(Store.ARCHIVESET) }
+        Cache.open(directory).use { cache ->
+            // As wide as a real robe, where one layer has threads on both sides of the middle.
+            val worn = Unpooled.wrappedBuffer(WornModelEncoder.encode(wornModel(side = 30)))
+            cache.write(Js5Archives.MODELS, MODEL + 1, file = 0, worn)
+            worn.release()
+        }
+        FortifiedObjPacker.encodeAll(
+            directory,
+            objs,
+            EncoderContext.client(emptySet(), emptySet(), emptySet()),
+        )
+
+        Cache.open(directory).use { cache ->
+            val read = ObjTypeDecoder.decodeAll(cache)
+            for (layers in 1..FortifiedObjs.MAX_PLATES) {
+                // Plates orbit the player on magic armor, so nothing is added to it for those.
+                val plates = read.getValue(FortifiedObjs.copyId(0, layers))
+                assertEquals(listOf(MODEL + 1, -1, -1), plates.wornModels())
+                val fabric = read.getValue(FortifiedObjs.copyId(0, layers, isWoven = true))
+                val textures = listOf(FortifiedTextures.EDGES, FortifiedTextures.THREAD)
+                assertEquals(textures, fabric.retexS.map(Short::toInt))
+                assertEquals(textures, fabric.retexD.map(Short::toInt))
+                assertEquals(MODEL + 1, fabric.manwear)
+                assertTrue(cache.exists(Js5Archives.MODELS, fabric.manwear2))
+            }
+            for (id in FortifiedTextures.ids) {
+                assertTrue(cache.exists(Js5Archives.TEXTURES, group = 0, file = id)) { "$id" }
+            }
+        }
+    }
+
+    @Test
+    fun `free rune shields keep their models and get both options`(@TempDir directory: Path) {
+        val shields =
+            FortifiedObjs.freeRuneShields.associateWith { id ->
+                armor(id, "Rune shield $id").copy(wearpos1 = Wearpos.LeftHand.slot)
+            }
+        DiskStore.create(directory).use { it.create(Store.ARCHIVESET) }
+        Cache.open(directory).use { cache ->
+            val worn = Unpooled.wrappedBuffer(WornModelEncoder.encode(wornModel()))
+            cache.write(Js5Archives.MODELS, MODEL + 1, file = 0, worn)
+            worn.release()
+        }
+        val params = setOf(STAB_DEFENCE, FortifiedObjs.FORTIFY_PARAM, FortifiedObjs.UNFORTIFY_PARAM)
+        val context = EncoderContext.client(params, emptySet(), emptySet())
+        FortifiedObjPacker.encodeAll(directory, shields, context)
+
+        val read = Cache.open(directory).use { ObjTypeDecoder.decodeAll(it) }
+        val copies = FortifiedObjPacker.createCopies(shields)
+        assertEquals(shields.keys + copies.map { it.id }, read.keys)
+        for ((id, original) in shields) {
+            val shield = read.getValue(id)
+            assertEquals(original.name, shield.name)
+            assertEquals(original.model, shield.model)
+            assertEquals(listOf(MODEL + 1, -1, -1), shield.wornModels())
+            assertTrue(shield.retexS.isEmpty() && shield.retexD.isEmpty())
+            assertTrue(shield.stockmarket)
+            val expected =
+                mapOf(
+                    STAB_DEFENCE to 10,
+                    FortifiedObjs.FORTIFY_PARAM to FortifiedObjs.FORTIFY,
+                    FortifiedObjs.UNFORTIFY_PARAM to FortifiedObjs.UNFORTIFY,
+                )
+            assertEquals(expected, shield.paramMap?.primitiveMap)
+        }
+        for (copy in copies) {
+            val packed = read.getValue(copy.id)
+            val option = packed.paramMap?.primitiveMap?.get(FortifiedObjs.UNFORTIFY_PARAM)
+            assertEquals(FortifiedObjs.UNFORTIFY, option)
+            val textures = listOf(FortifiedTextures.MAIN, FortifiedTextures.STUDS)
+            assertEquals(textures, packed.retexS.map(Short::toInt))
+            assertEquals(textures, packed.retexD.map(Short::toInt))
         }
     }
 
@@ -159,6 +248,41 @@ class CachePackingTest {
         assertTrue("51000 (New armor)" in checkNotNull(error.message))
     }
 
+    @Test
+    fun `packing stops if armor has textures that the plates would replace`() {
+        val type =
+            armor(1_127, "Rune platebody").copy(retexS = shortArrayOf(1), retexD = shortArrayOf(2))
+        val error =
+            assertThrows<IllegalStateException> {
+                FortifiedObjPacker.createCopies(mapOf(type.id to type))
+            }
+        assertTrue("1127 (Rune platebody)" in checkNotNull(error.message))
+    }
+
+    private fun UnpackedObjType.wornModels(): List<Int> = listOf(manwear, manwear2, manwear3)
+
+    /** A single face on the front of the chest. */
+    private fun wornModel(side: Int = 10): WornModel =
+        WornModel(
+            x = intArrayOf(-side, side, 0),
+            y = intArrayOf(-150, -150, -110),
+            z = intArrayOf(-9, -9, -9),
+            labels = intArrayOf(59, 59, 59),
+            weights = emptyList(),
+            a = intArrayOf(0),
+            b = intArrayOf(1),
+            c = intArrayOf(2),
+            colours = intArrayOf(10),
+            renderTypes = intArrayOf(0),
+            priorities = intArrayOf(4),
+            alphas = intArrayOf(0),
+            faceLabels = intArrayOf(0),
+            biases = intArrayOf(0),
+            textures = intArrayOf(WornModel.NONE),
+            textureFrames = intArrayOf(WornModel.NONE),
+            frames = emptyList(),
+        )
+
     private fun armor(id: Int, name: String): UnpackedObjType =
         objTypeFactory.create(id) {
             this.name = name
@@ -167,8 +291,6 @@ class CachePackingTest {
             this.wearpos1 = Wearpos.Torso.slot
             this.recolS[0] = 10
             this.recolD[0] = 20
-            this.retexS[0] = 30
-            this.retexD[0] = 40
             this.iop[1] = "Wear"
             this.stockmarket = true
             // Only armor with attack or defence bonuses can have plates.
@@ -186,6 +308,7 @@ class CachePackingTest {
     private companion object {
         private const val MODEL = 300
         private const val STAB_DEFENCE = 5
+        private const val MAGIC_ATTACK = 3
         private val scripts =
             listOf(
                 "[clientscript,wear_fortified_level]",

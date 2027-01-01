@@ -8,13 +8,19 @@ Players turn metal bars into plates, or sew metal into dragon leather and mystic
 
 _Recorded in the game, against a level 172 black demon. [The same film as a video.](docs/images/film/fight.mp4)_
 
+**Melee.** Gilded armor with runite plates, against Dharok. [Video](docs/images/film/melee.mp4)
+
+![A turn around gilded armor with thick runite plates, then a fight with Dharok: a special attack, a plate that shatters and the last plate on the helm that bursts](docs/images/film/melee.gif)
+
+**Ranged.** Black dragonhide with runite fabric, against the King Black Dragon. [Video](docs/images/film/ranged.mp4)
+
+![A turn around black dragonhide with glowing metal threads, then a fight with the King Black Dragon: a dark bow special and a fabric that bursts](docs/images/film/ranged.gif)
+
 ![Torva, Masori (f) and Ancestral with 1, 2 and 3 runite plates, from behind, and with blighted plates](docs/images/looks/first-draft-top-sets.png)
 
 _Torva, Masori (f) and Ancestral in version 2. [There is a version 3.](#earlier-versions-of-the-look)_
 
 ## How it looks
-
-> The floating mage plates are in the game. The worn melee and ranged plates and the fabric are still being added, so for now these pictures show how they will look. The bonuses, menus and shattering work on all armor.
 
 The look depends on what the armor is for, and on how many plates it has.
 
@@ -32,9 +38,15 @@ The look depends on what the armor is for, and on how many plates it has.
 
 ![Three plates on the hat, body and legs while running](docs/images/looks/mage-running.gif)
 
-**Metal fabric** is the other choice for ranged and mage armor. Braided threads of metal, like carbon fiber, run through the armor. On dragonhide they follow the scales, and on robes they run straight down. Each layer of fabric adds a few more threads.
+**Metal fabric** is the other choice for ranged and mage armor. Braided threads of metal, like carbon fiber, run through the armor. On dragonhide they follow the scales. On robes there are only a few, they run straight down, and the trims stay clean. Each layer of fabric adds more threads.
 
-![Braided metal threads on dragonhide and mystic robes, with 1, 2 and 3 layers of fabric and in every metal](docs/images/looks/fabric.png)
+A light runs through every thread at its own moment, a bit like a holographic card.
+
+![Metal threads that light up one after another on black dragonhide and mystic robes, with 1, 2 and 3 fabrics, from behind and while walking](docs/images/looks/fabric.gif)
+
+Every metal has its own colour:
+
+![Iron, steel, mithril, adamantite and runite threads on dragonhide and on dark mystic robes](docs/images/looks/fabric-metals.gif)
 
 **Blighted** plates and fabric are the cheap ones for the Wilderness. They look the same, but much darker.
 

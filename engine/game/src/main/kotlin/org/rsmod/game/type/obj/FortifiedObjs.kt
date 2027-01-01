@@ -167,10 +167,23 @@ public object FortifiedObjs {
 
     /** Returns the id that the client has to be sent for the obj with this [id] and [vars]. */
     public fun clientId(id: Int, vars: Int): Int {
-        val look = (if (vars == 0) null else FortifiedLook.of(vars)) ?: return id
-        val copies = table.copies[id] ?: return id
-        val woven = if (look.isWoven && copies.hasWoven) MAX_PLATES else 0
+        val copies = (if (vars == 0) null else table.copies[id]) ?: return id
+        val look = copies.look(vars) ?: return id
+        val woven = if (look.isWoven) MAX_PLATES else 0
         return copies.firstId + look.plates - 1 + woven
+    }
+
+    /**
+     * Returns what the plates on the [obj] look like, or `null` if the client shows it as a normal
+     * obj. This only has a result if [clientId] returns the id of a copy.
+     */
+    public fun clientLook(obj: InvObj): FortifiedLook? =
+        if (obj.vars == 0) null else table.copies[obj.id]?.look(obj.vars)
+
+    /** Armor without copies for metal fabric is shown with solid plates. */
+    private fun Copies.look(vars: Int): FortifiedLook? {
+        val look = FortifiedLook.of(vars) ?: return null
+        return look.copy(isWoven = look.isWoven && hasWoven)
     }
 
     /**

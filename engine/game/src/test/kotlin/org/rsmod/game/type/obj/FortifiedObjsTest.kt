@@ -7,9 +7,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.parallel.Execution
 import org.junit.jupiter.api.parallel.ExecutionMode
 import org.rsmod.game.inv.InvObj
+import org.rsmod.game.type.obj.FortifiedTextures.Fabric
 import org.rsmod.game.type.util.ParamMap
 import org.rsmod.game.type.util.UncheckedType
 
@@ -52,6 +54,32 @@ class FortifiedObjsTest {
     }
 
     @Test
+    fun `the client only gets a look together with a copy`() {
+        val ranged = armor.map { it.copy(paramMap = ParamMap(mapOf(RANGED_ATTACK to 5))) }
+        val woven = FortifiedObjs.wovenBits.sumOf { 1 shl it.first }
+        // An enchanted mithril plate, which is the eighth kind, and then an iron one.
+        val (first, second) = FortifiedObjs.plateBits
+        val vars = (8 shl first.first) or (1 shl second.first)
+        val solid = FortifiedLook(2, metal = 2, isEnchanted = true, isBlighted = false, false)
+
+        fun look(vars: Int): FortifiedLook? {
+            val look = FortifiedObjs.clientLook(InvObj(HELMET, 1, vars))
+            assertEquals(look != null, FortifiedObjs.clientId(HELMET, vars) != HELMET)
+            return look
+        }
+
+        // There are no copies yet, so the client would not know what to do with it.
+        assertEquals(null, look(vars))
+        FortifiedObjs.load(ranged + copies(ranged))
+        assertEquals(null, look(vars = 0))
+        assertEquals(solid, look(vars))
+        assertEquals(solid.copy(isWoven = true), look(vars or woven))
+        // The client has no copies of melee armor for metal fabric, and shows plates instead.
+        FortifiedObjs.load(armor + copies(armor))
+        assertEquals(solid, look(vars or woven))
+    }
+
+    @Test
     fun `metal fabric has copies of its own on ranged and magic armor`() {
         val types = armor.map { it.copy(paramMap = ParamMap(mapOf(RANGED_ATTACK to 5))) }
         val woven = FortifiedObjs.wovenBits.sumOf { 1 shl it.first }
@@ -84,13 +112,70 @@ class FortifiedObjsTest {
 
     @Test
     fun `all looks have textures of their own`() {
-        val looks =
-            (1..15).flatMap { plate ->
-                (0..1).map { checkNotNull(FortifiedLook.of((plate shl 19) or (it shl 16))) }
+        val looks = allLooks()
+        val pairs =
+            looks.associateWith { FortifiedTextures.first(it) to FortifiedTextures.second(it) }
+        // Every number that is stored for a plate looks different, and so does metal fabric.
+        assertEquals(30, looks.size)
+        assertEquals(30, pairs.values.toSet().size)
+        val first = pairs.values.map { it.first }.toSet()
+        val second = pairs.values.map { it.second }.toSet()
+        assertEquals(emptySet<Int>(), first intersect second)
+        // None of them is drawn for nothing.
+        assertEquals(FortifiedTextures.ids.toSet(), first + second)
+        assertEquals(10 + 10 + 5 + 15 + 15, FortifiedTextures.ids.count())
+        // RuneLite can not move a texture with a higher id, and has to do that with the threads.
+        assertTrue(FortifiedTextures.ids.last <= 255)
+    }
+
+    @Test
+    fun `plates have metal and studs, and metal fabric has edges and threads`() {
+        // All of them are mithril.
+        fun first(vararg kind: Kind) = FortifiedTextures.first(look(metal = 2, *kind))
+        fun second(vararg kind: Kind) = FortifiedTextures.second(look(metal = 2, *kind))
+
+        assertEquals(FortifiedTextures.metal(2, isBlighted = false), first())
+        assertEquals(FortifiedTextures.metalStuds(2, isBlighted = false), second())
+        // Only the studs of an enchanted plate look different.
+        assertEquals(first(), first(Kind.Enchanted))
+        assertEquals(FortifiedTextures.gemStuds(2), second(Kind.Enchanted))
+        assertEquals(FortifiedTextures.metal(2, isBlighted = true), first(Kind.Blighted))
+        assertEquals(FortifiedTextures.metalStuds(2, isBlighted = true), second(Kind.Blighted))
+
+        // The light runs along all threads, so both textures are different for these.
+        val fabrics =
+            mapOf(
+                Fabric.Normal to emptyArray(),
+                Fabric.Enchanted to arrayOf(Kind.Enchanted),
+                Fabric.Blighted to arrayOf(Kind.Blighted),
+            )
+        for ((fabric, kind) in fabrics) {
+            assertEquals(FortifiedTextures.edge(2, fabric), first(Kind.Woven, *kind))
+            assertEquals(FortifiedTextures.thread(2, fabric), second(Kind.Woven, *kind))
+        }
+    }
+
+    @Test
+    fun `the textures in the models are the ones of normal iron`() {
+        val solid = look(metal = 0)
+        assertEquals(FortifiedTextures.MAIN, FortifiedTextures.first(solid))
+        assertEquals(FortifiedTextures.STUDS, FortifiedTextures.second(solid))
+        val woven = look(metal = 0, Kind.Woven)
+        assertEquals(FortifiedTextures.EDGES, FortifiedTextures.first(woven))
+        assertEquals(FortifiedTextures.THREAD, FortifiedTextures.second(woven))
+    }
+
+    @Test
+    fun `there are no textures for a metal that does not exist`() {
+        for (metal in listOf(-1, FortifiedLook.METALS)) {
+            assertThrows<IllegalArgumentException> { FortifiedTextures.metal(metal, false) }
+            assertThrows<IllegalArgumentException> { FortifiedTextures.metalStuds(metal, true) }
+            assertThrows<IllegalArgumentException> { FortifiedTextures.gemStuds(metal) }
+            assertThrows<IllegalArgumentException> { FortifiedTextures.edge(metal, Fabric.Normal) }
+            assertThrows<IllegalArgumentException> {
+                FortifiedTextures.thread(metal, Fabric.Blighted)
             }
-        val used = looks.flatMap { listOf(FortifiedTextures.main(it), FortifiedTextures.studs(it)) }
-        assertEquals(FortifiedTextures.ids.toSet(), used.toSet())
-        assertEquals(35, FortifiedTextures.ids.count())
+        }
     }
 
     @Test
@@ -192,6 +277,27 @@ class FortifiedObjsTest {
         assertTrue(runCatching { FortifiedObjs.copyId(0, 0) }.isFailure)
         assertTrue(runCatching { FortifiedObjs.copyId(0, 4) }.isFailure)
     }
+
+    private enum class Kind {
+        Woven,
+        Enchanted,
+        Blighted,
+    }
+
+    private fun look(metal: Int, vararg kind: Kind): FortifiedLook =
+        FortifiedLook(
+            plates = 1,
+            metal = metal,
+            isEnchanted = Kind.Enchanted in kind,
+            isBlighted = Kind.Blighted in kind,
+            isWoven = Kind.Woven in kind,
+        )
+
+    /** The looks of all 15 plates, and the ones of the same metal fabric. */
+    private fun allLooks(): List<FortifiedLook> =
+        (1..15).flatMap { plate ->
+            (0..1).map { checkNotNull(FortifiedLook.of((plate shl 19) or (it shl 16))) }
+        }
 
     private companion object {
         private const val HELMET = 100
